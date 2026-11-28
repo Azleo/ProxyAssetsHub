@@ -516,6 +516,70 @@ class TestProjectRoot(unittest.TestCase):
         mgr = Manager()
         self.assertTrue((pathlib.Path(mgr.project_root) / "configs" / "rule").is_dir())
 
+class TestEndToEndSuccess(unittest.TestCase):
+    """完整成功路径：真实 processor + 真实 formatter + 临时目录。
+
+    之前的流程测试要么用假 processor、要么用假 formatter，跳过了真实转换
+    和 README 生成，导致 _write_reports 写盘成功的路径一直没被覆盖。
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._old_cwd = os.getcwd()
+        os.chdir(self._tmp.name)
+        os.makedirs(os.path.join("configs", "rule"))
+        os.makedirs(os.path.join("configs", "rewrite"))
+        with open(
+            os.path.join("configs", "rule", "Demo.yaml"), "w", encoding="utf-8"
+        ) as f:
+            f.write(
+                "name: Demo\nformats: ['quantumultx']\nsources: ['https://x/1.list']\n"
+            )
+        self.mgr = Manager(level=1, project_root=self._tmp.name)
+
+    def tearDown(self):
+        os.chdir(self._old_cwd)
+        self._tmp.cleanup()
+
+    def test_full_run_writes_rules_and_readme(self):
+        fake_download = (
+            ["HOST,a.com", "HOST-SUFFIX,b.com", "# 注释", ""],
+            [
+                {
+                    "index": 1,
+                    "total": 1,
+                    "url": "https://x/1.list",
+                    "ok": True,
+                    "lines": 4,
+                    "error": None,
+                    "scope": "Demo",
+                }
+            ],
+        )
+
+        with patch.object(
+            manager_module, "download_sources", return_value=fake_download
+        ), redirect_stdout(io.StringIO()):
+            records = self.mgr.run()
+
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["state"], "成功")
+
+        rule_path = os.path.join(self._tmp.name, "rule", "QuantumultX", "Demo.list")
+        readme_path = os.path.join(self._tmp.name, "rule", "QuantumultX", "README.md")
+        self.assertTrue(os.path.exists(rule_path), "规则文件要写出来")
+        self.assertTrue(os.path.exists(readme_path), "README 要写出来")
+
+        with open(rule_path, encoding="utf-8") as f:
+            rules = f.read()
+        self.assertIn("HOST,a.com,Demo", rules)
+        self.assertIn("HOST-SUFFIX,b.com,Demo", rules)
+
+        with open(readme_path, encoding="utf-8") as f:
+            readme = f.read()
+        self.assertIn("Demo", readme)
+        self.assertIn("1/1", readme, "成功数要按客户端统计")
+        self.assertIn("rule/QuantumultX/Demo.list", readme)
 
 if __name__ == "__main__":
     unittest.main()

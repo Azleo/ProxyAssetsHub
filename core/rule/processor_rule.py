@@ -338,15 +338,6 @@ def _handle_standard_format(line: str) -> tuple[Rule | None, str]:
     return Rule(final_type, normalized), "ok"
 
 
-def _is_ipv4(text: str) -> bool:
-    """判断一段文本是不是合法的 IPv4 地址（用标准库校验，顺带挡住 999.999.999.999）。"""
-    try:
-        ipaddress.IPv4Address(text)
-    except ValueError:
-        return False
-    return True
-
-
 def _is_ip(text: str) -> bool:
     """判断一段文本是不是合法的 IP 地址（IPv4 或 IPv6）。"""
     try:
