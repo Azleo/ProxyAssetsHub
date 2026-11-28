@@ -2,7 +2,7 @@
 
 本文件由程序自动生成，每次运行会更新。
 
-- 最近一次运行：2026-11-28 23:22:41（12/12 个规则集成功）
+- 最近一次运行：2026-11-29 00:18:40（12/12 个规则集成功）
 - 仓库地址：https://github.com/Azleo/ProxyAssetsHub
 
 ## 规则清单
@@ -51,7 +51,7 @@
 
 #### Advertising
 
-条数：291,159 ｜ 最后变更：2026-11-28 00:56:09
+条数：290,952 ｜ 最后变更：2026-11-29 00:18:38
 
 订阅地址：https://raw.githubusercontent.com/Azleo/ProxyAssetsHub/main/rule/QuantumultX/Block/Advertising.list
 
