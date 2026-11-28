@@ -53,15 +53,22 @@ def _decode(resp) -> str:
     """
     把响应体解成文本。
 
-    依次尝试：响应头声明的编码 -> utf-8 -> gb18030。
-    不再强行指定 utf-8——源若是 GBK，中文会整片变成乱码。
-    gb18030 是 GBK 的超集，几乎能解任何字节，所以基本不会走到最后一步。
+    依次尝试：utf-8 -> 响应头声明的编码 -> gb18030。
+    为什么 utf-8 排第一：requests 对没有声明 charset 的 text/* 响应会
+    给出 ISO-8859-1，而这个编码能解任何字节、永不抛错，放前面会让
+    UTF-8 的内容静默变成乱码，后面的 gb18030 也就永远轮不到。
+    "响应头声明优先"只对真正的多字节编码（GBK 之类）有意义，
+    ISO-8859-1 系列除外。
     """
     body = resp.content
-    candidates = []
-    if resp.encoding:
+    latin_family = {"iso-8859-1", "latin-1", "latin1", "cp1252"}
+    candidates = ["utf-8"]
+
+    declared = (resp.encoding or "").lower().replace("_", "-")
+    if declared and declared not in latin_family:
         candidates.append(resp.encoding)
-    candidates.extend(["utf-8", "gb18030"])
+
+    candidates.append("gb18030")
 
     for encoding in candidates:
         try:

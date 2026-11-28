@@ -56,9 +56,12 @@ class Manager:
         Logger.init(level)
         # 每个任务跑完后的结果，最后交给 Logger 打印总表
         self.records = []
-        # 本次运行已经写过的文件：{(目录, 文件名): 规则集名}
-        # 用来发现"两个规则集输出了同名文件"这种会让用户困惑的情况
+        # 本次运行已经写过的文件：{(阶段, 子目录, 客户端目录, 文件名): 规则集名}
+        # 用来发现"两个规则集输出了同一路径文件"这种会让用户困惑的情况
         self._written = {}
+        # 配置加载阶段的 error 数量。这些配置不会生成任务，
+        # 入口程序光看 records 判断不出"有配置没跑起来"，所以单独记一笔。
+        self.load_errors = 0
 
     # ==================================================================
     # 入口
@@ -73,7 +76,10 @@ class Manager:
         """
         start_time = time.strftime("%H:%M:%S")
         started_at = time.time()
+        # 这两个都清空：run() 理论上可以重复调用，累积起来会让统计和 README 出错
         self._written = {}
+        self.records = []
+        self.load_errors = 0
 
         # 先把所有阶段的配置读进来，这样才能在开头就报出任务总数
         phases = []
@@ -81,7 +87,10 @@ class Manager:
             configs, problems = load_all_configs(
                 subdir=category, project_root=self.project_root
             )
-            # 加载阶段的问题由 manager 统一报告（loader 自己不说话）
+            # 加载阶段的问题由 manager 统一报告（loader 自己不说话）。
+            # error 级问题要计入退出码：配置坏了却没生成任务，
+            # 光看任务列表会以为"一切正常"，旧产物留在仓库里没人知道。
+            self.load_errors += sum(1 for p in problems if p["level"] == "error")
             self._report_problems(problems)
             phases.append((category, configs))
 
@@ -170,7 +179,16 @@ class Manager:
                 return record
 
             final_data = self._stage_parse(processor, cfg, raw_data, record)
-            self._stage_convert(cfg, final_data, category, record, name, started, writes)
+
+            # 清洗后一条都不剩：不写文件。
+            # 否则会用"只剩文件头"的空文件覆盖上一版正常产物，
+            # 而 CI 还是绿的——坏数据被提交且没人发现，是最坏的情形。
+            if not final_data:
+                record["empty_output"] = True
+                Logger.problem("error", Logger.msg("EMPTY_OUTPUT"), scope=name)
+                return record
+
+            self._stage_convert(cfg, final_data, category, record, name, writes)
 
         except Exception as error:  # noqa: BLE001 - 任何任务异常都不该拖垮整批
             # 用独立标记而不是直接改 state：finally 里会统一重算状态，
@@ -247,7 +265,7 @@ class Manager:
         record["out"] = len(final_data)
         return final_data
 
-    def _stage_convert(self, cfg, data, category, record, name, started, writes):
+    def _stage_convert(self, cfg, data, category, record, name, writes):
         """
         转换 + 写入：每种输出格式各走一遍。
 
@@ -255,8 +273,11 @@ class Manager:
         "这个规则集在两个客户端上分别生成了什么"。
 
         writes 由调用方传进来、这里往里追加：万一中途抛异常，
-        调用方手里已经包含前面写成功的格式，状态判定和 README 才不会漏掉它们。
+        调用方手里已经包含前面写成功的格式，状态判定才不会漏掉它们。
         """
+        # 单独计时。之前这里传的是任务开始时间，"写入"那行显示的其实是
+        # 含下载和解析的总耗时，读日志的人会误以为写盘很慢。
+        write_started = time.time()
         convert_rows = []
 
         # 顺序直接来自配置里 formats 的书写顺序，不另排序
@@ -279,7 +300,7 @@ class Manager:
         self._collect_artifacts(record, writes, category)
 
         Logger.convert_summary(convert_rows)
-        Logger.write_summary(convert_rows, time.time() - started)
+        Logger.write_summary(convert_rows, time.time() - write_started)
 
     @staticmethod
     def _collect_artifacts(record, writes, category):
@@ -392,17 +413,20 @@ class Manager:
         返回 None 表示写成；返回文案表示没写成（冲突或写盘失败）。
         调用方只关心"有没有错、第一条错是什么"，所以这里不抛异常。
         """
-        # 键里带上 category：rule 和 rewrite 是两个不同的输出根目录，
-        # 各自都有 QuantumultX/，同名文件并不冲突。
-        key = (category, item["dir"], item["filename"])
+        # 键里带上 category：rule 和 rewrite 是两个不同的输出根目录；
+        # 还要带上 sub_path：同样叫 Direct.list，AI/ 和 Block/ 下是两个
+        # 互不影响的文件，不区分子目录会把正常写入误判成冲突。
+        sub_path = cfg.get("__sub_path__", "")
+        key = (category, sub_path, item["dir"], item["filename"])
 
-        # 同一客户端目录下文件名必须唯一，否则用户会拿到两个分不清的规则集，
+        # 同一路径下文件名必须唯一，否则用户会拿到两个分不清的规则集，
         # 所以第二个直接拒绝写入（不是覆盖）
         owner = self._written.get(key)
         if owner is not None:
+            rel = "/".join(p for p in (item["dir"], sub_path, item["filename"]) if p)
             return Logger.msg(
                 "OUTPUT_CONFLICT",
-                path=f"{item['dir']}/{item['filename']}",
+                path=rel,
                 owner=owner,
                 format=fmt,
             )
@@ -470,8 +494,8 @@ class Manager:
         判定任务状态。
 
         成功：所有源都成功、所有格式都写成功，而且确实产出了规则
-        失败：一个源都没成功，或者任务中途抛了异常
-        警告：介于两者之间，或者下载成功但一条规则都没剩下
+        失败：一个源都没成功、任务中途抛异常、清洗后一条不剩、或一个文件都没写成
+        警告：介于两者之间
         """
         # 任务中途抛过异常：不管走到哪一步都算失败。
         # 记成"警告"的话退出码仍是 0，CI 绿着，而产物已经缺了一份，
@@ -481,6 +505,9 @@ class Manager:
 
         write_ok = sum(1 for w in writes if w["ok"])
         write_all_ok = writes and write_ok == len(writes)
+        # 实际写成的文件数：有规则但一个文件都没写成（翻译器缺失、权限、
+        # 路径冲突），产物等于没更新，不能算"警告"混过去。
+        files_ok = sum(w.get("files", 0) for w in writes)
 
         # 配置里没写输出格式：不是源的问题，是"这个规则集不输出"，记警告
         if record.get("no_format"):
@@ -489,10 +516,14 @@ class Manager:
         if record["ok_src"] == 0:
             return "失败", MARK_FAIL
 
-        # 产出了 0 条不能算成功：源可能空了、格式变了、或者被过滤光了，
-        # 这些都该有人看一眼，不能因为"下载成功"就报绿。
-        if record["out"] == 0:
-            return "警告", MARK_WARN
+        # 清洗后一条规则都没剩下：这次没有写文件（旧产物被保留），
+        # 说明源可能空了、格式变了或者被过滤光了，必须有人看一眼。
+        if record.get("empty_output") or record["out"] == 0:
+            return "失败", MARK_FAIL
+
+        # 有规则但一个文件都没写成功：产物没更新，同样是失败
+        if files_ok == 0:
+            return "失败", MARK_FAIL
 
         if record["ok_src"] == record["n_src"] and write_all_ok:
             return "成功", MARK_OK

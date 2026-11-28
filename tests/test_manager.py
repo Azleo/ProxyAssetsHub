@@ -37,32 +37,54 @@ class FakeFormatter:
 
 
 class TestJudge(unittest.TestCase):
-    """任务状态判定：失败要能传出去，别把"没产出"报成成功。"""
+    """任务状态判定：失败要能传出去，别把"没产出"或"没写成"报成成功。"""
 
     @staticmethod
     def record(ok_src=1, n_src=1, out=10):
         return {"ok_src": ok_src, "n_src": n_src, "out": out}
 
+    @staticmethod
+    def written(files=1, ok=True):
+        """构造一条写盘结果，字段与 manager 内部约定一致。"""
+        return {"ok": ok, "files": files}
+
     def test_all_good_is_success(self):
-        state, _ = Manager._judge(self.record(), [{"ok": True}])
+        state, _ = Manager._judge(self.record(), [self.written()])
         self.assertEqual(state, "成功")
 
     def test_no_source_succeeded_is_failure(self):
         state, _ = Manager._judge(self.record(ok_src=0, out=0), [])
         self.assertEqual(state, "失败")
 
-    def test_zero_output_is_warning_not_success(self):
-        """下载成功但一条规则都没剩下，不能报绿。"""
-        state, _ = Manager._judge(self.record(out=0), [{"ok": True}])
-        self.assertEqual(state, "警告")
+    def test_zero_output_is_failure(self):
+        """下载成功但一条规则都没剩下：不应写入文件，且必须判失败。"""
+        state, _ = Manager._judge(self.record(out=0), [])
+        self.assertEqual(state, "失败")
+
+    def test_empty_output_flag_is_failure(self):
+        """清洗后一条不剩（已跳过写入）：判失败。"""
+        record = self.record(out=0)
+        record["empty_output"] = True
+        state, _ = Manager._judge(record, [])
+        self.assertEqual(state, "失败")
 
     def test_partial_sources_is_warning(self):
-        state, _ = Manager._judge(self.record(ok_src=1, n_src=2), [{"ok": True}])
+        state, _ = Manager._judge(self.record(ok_src=1, n_src=2), [self.written()])
         self.assertEqual(state, "警告")
 
-    def test_write_failure_is_warning(self):
-        state, _ = Manager._judge(self.record(), [{"ok": True}, {"ok": False}])
+    def test_one_format_write_failure_is_warning(self):
+        """多格式里一个成功一个失败：产物还在，记警告。"""
+        state, _ = Manager._judge(
+            self.record(), [self.written(), self.written(files=0, ok=False)]
+        )
         self.assertEqual(state, "警告")
+
+    def test_no_file_written_is_failure(self):
+        """有规则但一个文件都没写成：产物没更新，判失败。"""
+        state, _ = Manager._judge(
+            self.record(), [self.written(files=0, ok=False)]
+        )
+        self.assertEqual(state, "失败")
 
     def test_no_output_format_is_warning(self):
         """没写输出格式是配置问题，不是源出错，不该记失败。"""
@@ -78,7 +100,7 @@ class TestJudge(unittest.TestCase):
         """
         record = self.record()
         record["crashed"] = True
-        state, _ = Manager._judge(record, [{"ok": True}])
+        state, _ = Manager._judge(record, [self.written()])
         self.assertEqual(state, "失败")
 
 
@@ -135,6 +157,20 @@ class TestOutputConflict(unittest.TestCase):
 
         self.assertTrue(row["ok"])
         self.assertEqual(row["files"], 1)
+
+    def test_same_filename_in_different_subdir_is_not_conflict(self):
+        """不同子目录下的同名文件互不影响，不能误判成冲突。"""
+        cfg_a = {**self.make_cfg("A规则集", "Same"), "__sub_path__": "AI"}
+        cfg_b = {**self.make_cfg("B规则集", "Same"), "__sub_path__": "Block"}
+
+        row_a = self.dispatch(cfg_a)
+        row_b = self.dispatch(cfg_b)
+
+        self.assertTrue(row_a["ok"])
+        self.assertTrue(row_b["ok"], "不同子目录下的同名文件不该判冲突")
+        for sub in ("AI", "Block"):
+            path = os.path.join("rule", "Fake", sub, "Same.list")
+            self.assertTrue(os.path.exists(path), f"{path} 应该被写出来")
 
 
 class TestRunTaskFlow(unittest.TestCase):
@@ -264,6 +300,27 @@ class TestRunTaskFlow(unittest.TestCase):
         mock_download.assert_not_called()
         self.assertEqual(record["state"], "警告", "没格式是配置问题，不是源失败")
 
+    def test_empty_output_skips_write_and_fails(self):
+        """清洗后一条不剩：不写文件（避免空文件覆盖旧产物），并判失败。"""
+
+        def empty_processor(processor_cfg, raw):
+            return [], self.stats(0)
+
+        target = os.path.join(self._tmp.name, "rule", "Fake", "Test.list")
+        os.makedirs(os.path.dirname(target))
+        with open(target, "w", encoding="utf-8") as f:
+            f.write("# 上一版正常产物\n")
+
+        record = self.run_task(
+            (["DOMAIN,a.com"], self.sources(True, True)), processor=empty_processor
+        )
+
+        self.assertEqual(record["state"], "失败")
+        self.assertTrue(record.get("empty_output"))
+        # 旧文件必须原封不动，不能被空文件覆盖
+        with open(target, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "# 上一版正常产物\n")
+
     def test_processor_exception_is_failure(self):
         """处理器抛异常时任务记失败，但不能把整批拖垮。
 
@@ -280,6 +337,71 @@ class TestRunTaskFlow(unittest.TestCase):
 
         self.assertEqual(record["out"], 0)
         self.assertEqual(record["state"], "失败")
+
+
+class TestLoadErrors(unittest.TestCase):
+    """配置加载出错要能被入口程序看到。
+
+    坏掉的配置不会生成任务，records 里看不到它；只看 records 的话
+    剩下任务全成功就会返回 0，坏配置的旧产物留在仓库里没人知道。
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._old_cwd = os.getcwd()
+        os.chdir(self._tmp.name)
+        # 真实仓库里 configs/rewrite 是存在的（占位目录），这里也建出来，
+        # 否则 rewrite 阶段会报"配置目录不存在"，测试就测不到想测的东西了。
+        os.makedirs(os.path.join("configs", "rule"))
+        os.makedirs(os.path.join("configs", "rewrite"))
+
+        manager_module.AVAILABLE_FORMATTERS["rule"]["fake"] = FakeFormatter
+        self.mgr = Manager(level=1)
+
+    def tearDown(self):
+        manager_module.AVAILABLE_FORMATTERS["rule"].pop("fake", None)
+        os.chdir(self._old_cwd)
+        self._tmp.cleanup()
+
+    def write_config(self, filename, content):
+        with open(os.path.join("configs", "rule", filename), "w", encoding="utf-8") as f:
+            f.write(content)
+
+    def run_manager(self):
+        fake = (
+            ["DOMAIN,a.com"],
+            [
+                {
+                    "index": 1,
+                    "total": 1,
+                    "url": "https://x/1",
+                    "ok": True,
+                    "lines": 1,
+                    "error": None,
+                    "scope": "G",
+                }
+            ],
+        )
+        with patch.object(
+            manager_module, "download_sources", return_value=fake
+        ), redirect_stdout(io.StringIO()):
+            return self.mgr.run()
+
+    def test_broken_config_counts_as_load_error(self):
+        self.write_config("good.yaml", "name: G\nformats: ['fake']\nsources: ['https://x/1']\n")
+        self.write_config("bad.yaml", "name: [坏掉的 yaml\n")
+
+        records = self.run_manager()
+
+        self.assertEqual(len(records), 1, "坏配置不生成任务")
+        self.assertEqual(self.mgr.load_errors, 1, "坏配置必须计入 load_errors")
+
+    def test_healthy_configs_have_no_load_error(self):
+        self.write_config("good.yaml", "name: G\nformats: ['fake']\nsources: ['https://x/1']\n")
+
+        self.run_manager()
+
+        self.assertEqual(self.mgr.load_errors, 0)
 
 
 if __name__ == "__main__":

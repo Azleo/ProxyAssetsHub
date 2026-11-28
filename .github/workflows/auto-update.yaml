@@ -79,9 +79,14 @@ jobs:
         run: python main.py
 
       # 步骤6: 提交并推送
-      # if: always() 保证即使程序报错也照常提交已生成的文件
+      # 条件说明：
+      #   !cancelled()            —— 用户取消时不提交，避免半截状态入库
+      #   steps.run.outcome != 'skipped'
+      #                           —— 测试失败时这一步根本没执行（outcome 是 skipped），
+      #                              此时不该提交；程序跑过但失败（continue-on-error
+      #                              让 outcome=failure）则照常提交已生成的产物
       - name: Commit and Push Changes
-        if: ${{ always() }}
+        if: ${{ !cancelled() && steps.run.outcome != 'skipped' }}
         run: |
           # 配置 Git 用户名和邮箱，这些信息将显示在提交记录中
           git config user.name "github-actions[bot]"

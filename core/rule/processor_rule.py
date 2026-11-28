@@ -29,6 +29,7 @@
 # ======================================================================
 
 import ipaddress
+import re
 from collections import namedtuple
 
 from core.constants import DEFAULT_PRIORITY, RULE_TYPE_PRIORITY
@@ -110,40 +111,53 @@ LOWERCASE_TYPES = {
 SKIP = "skip"
 UNSUPPORTED = "unsupported"
 EMPTY_VALUE = "empty"
+INVALID = "invalid"
 UNRECOGNIZED = "unrecognized"
+
+# 域名类规则的字符白名单（宽松：允许下划线，部分源的域名带下划线）。
+# 用"字符集 + 至少有一个非点字符"判断，而不是严格 RFC 校验——
+# 目的只是挡掉 ^、$、|、路径、通配符残留这类明显不是域名的东西。
+DOMAIN_RE = re.compile(r"^[A-Za-z0-9_\-\.]+$")
 
 # 每种丢弃原因最多留几条原始样例，用来在调试时直接看到"丢的是什么"
 DROP_SAMPLE_LIMIT = 3
 
 
-def _parse_line(line: str) -> tuple[Rule | None, str]:
+def _parse_line(line: str) -> tuple[list[Rule], str]:
     """
-    解析一行，返回 (规则, 状态)。
+    解析一行，返回 (规则列表, 状态)。
+
+    为什么是列表而不是单条：hosts 行可以写成 "0.0.0.0 a.com b.com"，
+    一个 IP 后面跟多个域名，一行要产出多条规则。其余格式都是一行一条。
 
     状态为 SKIP 表示这行不是分流规则；其它非空状态表示被丢弃，并说明原因。
     """
     if not line:
-        return None, SKIP
+        return [], SKIP
 
     # 1. 物理层预处理 (Physical Pre-processing)
     # 解决：注释、YAML包装符号、成对引号等物理形态干扰
     content = _strip_layer(line)
     if not content:
-        return None, SKIP
+        return [], SKIP
 
     # 2. 分类路由层 (Routing Layer)
     # 解决：根据内容特征，将规则分发到对应的解析处理器。
     # 大小写统一放在各自的处理器里做：必须先知道类型，才知道这个值该不该转小写。
     if "," in content:
-        return _handle_standard_format(content)
+        rule, status = _handle_standard_format(content)
+        return ([rule] if rule else []), status
 
     return _handle_compatibility_format(content)
 
 
 def clean_rule_line(line: str) -> Rule | None:
-    """单行清洗入口：只要解析结果，不管原因。"""
-    rule, _ = _parse_line(line)
-    return rule
+    """单行清洗入口：只要解析结果的第一条，不管原因。
+
+    配置里的 ignored_rules / extra_rules 都是一行一条，取第一条就够。
+    """
+    rules, _ = _parse_line(line)
+    return rules[0] if rules else None
 
 
 # ======================================================================
@@ -156,6 +170,12 @@ def _strip_layer(line: str) -> str | None:
     【物理剥离层】
     剥离规则外围的“壳”，不涉及对规则内容的理解。
     """
+    # 0. AdBlock 元素隐藏规则（##、#@#、#?#）只作用于页面元素，不是分流规则。
+    #    必须在下面的 # 截断之前判断：否则 "example.com##.ad" 会剩下 "example.com"，
+    #    被当成正常域名收进分流规则，把只用于屏蔽页面元素的域名错误拉进分流。
+    if "##" in line or "#@#" in line or "#?#" in line:
+        return None
+
     # 1. 处理行内注释
     # 解决：去除 # 及其之后的内容，仅保留有效载荷
     if "#" in line:
@@ -188,8 +208,8 @@ def _strip_layer(line: str) -> str | None:
         content = content[1:-1].strip()
 
     # 5. 剩下的空内容一律丢弃。
-    # 注意：AdBlock 的网页元素隐藏规则（##、#@# 开头）在上一步按 # 截断时
-    # 已经变成空字符串了，这里不需要再单独判断它们。
+    # 注意：行首的 AdBlock 注释（!）、元素隐藏规则（## 等）在上面已经提前拦掉，
+    # 这里只管截断后什么都不剩的行。
     if not content:
         return None
 
@@ -207,25 +227,70 @@ def _normalize_value(rule_type: str, value: str) -> str:
     # 域名不区分大小写；IPv6 的十六进制也不区分，统一小写能让去重更准
     if rule_type in LOWERCASE_TYPES:
         value = value.lower()
-        # 移除域名末尾多余的点 (FQDN 规范化)
-        # 解决：例如 "google.com." 与 "google.com" 语义等价，需统一。
-        # 但 DOMAIN-KEYWORD 要排除：它做的是子串匹配，点属于关键词本身，
-        # 例如 ".zooplus." 要求 zooplus 前后都有点，去掉尾点会放宽匹配范围。
-        if rule_type != "DOMAIN-KEYWORD" and value.endswith("."):
-            value = value.rstrip(".")
+        # 去掉首尾多余的点（FQDN 规范化）。前导点尤其要处理：
+        # ".google.com" 和 "google.com" 语义相同，不归一会导致同一条规则
+        # 被输出两份、去重失效。DOMAIN-KEYWORD 除外：它做子串匹配，
+        # 点属于关键词本身（例如 ".zooplus." 要求前后都有点）。
+        if rule_type != "DOMAIN-KEYWORD":
+            value = value.strip(".")
         return value
 
     # 国家代码统一大写，各家都写 CN、US
     if rule_type == "GEOIP":
         return value.upper()
 
-    # ASN 统一成纯数字：AS 前缀可写可不写，不带前缀是更通用的写法
+    # ASN 统一成纯数字：AS 前缀可写可不写，现实中还有 "AS 1234"（带空格）这种写法
     if rule_type == "IP-ASN":
-        value = value.upper()
-        value = value.removeprefix("AS")
-        return value
+        return re.sub(r"^AS\s*", "", value.strip().upper())
+
+    # IP 网段统一成标准 CIDR：补上 /32、/128，并抹掉主机位
+    # （10.0.0.1/24 与 10.0.0.0/24 是同一个网段，不归一就会被当成两条规则）
+    if rule_type in ("IP-CIDR", "IP-CIDR6"):
+        try:
+            return str(ipaddress.ip_network(value, strict=False))
+        except ValueError:
+            return value  # 非法值交给 _validate_value 判掉
 
     return value
+
+
+def _validate_value(rule_type: str, value: str) -> bool:
+    """
+    【校验层】判断归一化后的值是否符合该类型的语法。
+
+    上游数据是"受约束的有序杂乱"，偶尔出现 IP 写成 not-an-ip、
+    域名里残留通配符片段这类脏数据。不校验就会原样写进产物，
+    客户端拿到的是永远匹配不上的废规则。宁可丢弃并计数，也不输出废规则。
+    """
+    if not value:
+        return False
+
+    if rule_type in ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-WILDCARD"):
+        candidate = value.replace("*", "").strip(".")
+        if not candidate or not DOMAIN_RE.fullmatch(candidate):
+            return False
+        # 纯数字加点只可能是写错的 IP（999.999.999.999），不可能是域名
+        return not candidate.replace(".", "").isdigit()
+
+    if rule_type == "DOMAIN-KEYWORD":
+        # 关键词是子串匹配，除了空值没有可校验的语法
+        return bool(value.strip())
+
+    if rule_type in ("IP-CIDR", "IP-CIDR6"):
+        try:
+            network = ipaddress.ip_network(value, strict=False)
+        except ValueError:
+            return False
+        return network.version == (6 if rule_type == "IP-CIDR6" else 4)
+
+    if rule_type == "GEOIP":
+        return bool(re.fullmatch(r"[A-Za-z]{2}", value))
+
+    if rule_type == "IP-ASN":
+        return value.isdigit()
+
+    # USER-AGENT / PROCESS-NAME 是自由文本，不做语法校验
+    return True
 
 
 def _handle_standard_format(line: str) -> tuple[Rule | None, str]:
@@ -262,7 +327,12 @@ def _handle_standard_format(line: str) -> tuple[Rule | None, str]:
     if not value:
         return None, EMPTY_VALUE
 
-    return Rule(final_type, _normalize_value(final_type, value)), "ok"
+    # 5. 归一化后做语法校验：解出来的值本身可能是脏的（IP 写成 not-an-ip 等）
+    normalized = _normalize_value(final_type, value)
+    if not _validate_value(final_type, normalized):
+        return None, INVALID
+
+    return Rule(final_type, normalized), "ok"
 
 
 def _is_ipv4(text: str) -> bool:
@@ -274,20 +344,53 @@ def _is_ipv4(text: str) -> bool:
     return True
 
 
-def _handle_compatibility_format(line: str) -> tuple[Rule | None, str]:
+def _is_ip(text: str) -> bool:
+    """判断一段文本是不是合法的 IP 地址（IPv4 或 IPv6）。"""
+    try:
+        ipaddress.ip_address(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _handle_compatibility_format(line: str) -> tuple[list[Rule], str]:
     """
     【处理器】解析不带逗号的兼容格式 (推断解析)
 
     这一层推断出来的类型都自带明确语义，不需要额外信息。
     什么特征都匹配不上时，归为"认不出"，而不是"跳过"——
     能走到这里说明它不像注释、不像空行，只是我们解析不了。
+
+    返回列表：一个 hosts 行可能带多个域名，一行要产出多条规则。
     """
+    # ------------------------------------------------------------------
+    # 0. AdBlock 专用语法先处理掉，避免漏进后面的域名兜底
+    # ------------------------------------------------------------------
+    # @@ 开头是"例外规则"（表示不要拦截），对分流没有意义，整行跳过
+    if line.startswith("@@"):
+        return [], SKIP
+
+    # || 表示域名边界，等价于"这个域名及其子域"
+    if line.startswith("||"):
+        content = line[2:].split("^", 1)[0].split("$", 1)[0].strip().strip(".")
+        if content and _validate_value("DOMAIN-SUFFIX", content):
+            return [Rule("DOMAIN-SUFFIX", _normalize_value("DOMAIN-SUFFIX", content))], "ok"
+        return [], UNRECOGNIZED
+
+    # 单 | 是行首锚点，剥掉后继续按普通内容解析
+    line = line.removeprefix("|")
+
+    # 剥离 AdBlock 的修饰符：example.com^、example.com$third-party
+    line = line.split("^", 1)[0].split("$", 1)[0].strip()
+    if not line:
+        return [], SKIP
+
     # ------------------------------------------------------------------
     # 1. IP / CIDR 判定
     # 用标准库校验，而不是"看字符像不像"：
     #   - abc:def 这种不是地址的东西不会被当成 IPv6
     #   - "10.0.0.0/8 192.168.0.0/16" 这种两段拼在一起的行不会被当成一条规则
-    # 单个地址也走这里（等同于 /32 或 /128），保持和源数据一致的写法。
+    # 单个地址也走这里，归一会补成 /32 或 /128（客户端要求 CIDR 写法）。
     # ------------------------------------------------------------------
     try:
         network = ipaddress.ip_network(line, strict=False)
@@ -295,52 +398,48 @@ def _handle_compatibility_format(line: str) -> tuple[Rule | None, str]:
         pass
     else:
         rule_type = "IP-CIDR6" if network.version == 6 else "IP-CIDR"
-        return Rule(rule_type, _normalize_value(rule_type, line)), "ok"
+        return [Rule(rule_type, str(network))], "ok"
 
     # ------------------------------------------------------------------
     # 2. Hosts 规则判定
-    # 特征：空格分成两段，前一段是 IPv4，后一段是域名
+    # 特征：空格分成多段，前一段是 IP，后面是域名
+    # 一个 IP 可以对多个域名（"0.0.0.0 a.com b.com"），每个域名产出一条规则。
     # 必须排在纯 IP 判定之后：hosts 行整行不是合法 IP，会落到这里。
-    # 第二段要是 IP 就不是 hosts（"10.0.0.1 10.0.0.2" 这种不是任何正常格式）。
     # ------------------------------------------------------------------
     parts = line.split()
-    if (
-        len(parts) == 2
-        and _is_ipv4(parts[0])
-        and "." in parts[1]
-        and not _is_ipv4(parts[1])
-    ):
-        return Rule("DOMAIN", _normalize_value("DOMAIN", parts[1])), "ok"
+    if len(parts) >= 2 and _is_ip(parts[0]):
+        domains = []
+        for item in parts[1:]:
+            # 后一段要是 IP 就不是 hosts（"10.0.0.1 10.0.0.2" 不是任何正常格式）
+            if "." not in item or _is_ip(item):
+                continue
+            domain = _normalize_value("DOMAIN", item)
+            if _validate_value("DOMAIN", domain):
+                domains.append(Rule("DOMAIN", domain))
+        if domains:
+            return domains, "ok"
 
     # ------------------------------------------------------------------
-    # 3. AdBlock / 简写后缀判定
-    # 特征：以 ||, ., +., *. 等前缀开头
+    # 3. 点/加号/星号开头的简写后缀
+    # 特征：以 ., +., *. 开头
     # ------------------------------------------------------------------
-    if line.startswith("||"):
-        # 剥离前缀并截断 AdBlock 的修饰符 (^, $)
-        content = line[2:].split("^", 1)[0].split("$", 1)[0]
-        if content:
-            return Rule("DOMAIN-SUFFIX", _normalize_value("DOMAIN-SUFFIX", content)), "ok"
-
     if line.startswith((".", "+.", "*.")):
-        content = line.lstrip("+*.")
-        if content:
-            return Rule("DOMAIN-SUFFIX", _normalize_value("DOMAIN-SUFFIX", content)), "ok"
+        content = line.lstrip("+*.").strip(".")
+        if content and _validate_value("DOMAIN-SUFFIX", content):
+            return [Rule("DOMAIN-SUFFIX", _normalize_value("DOMAIN-SUFFIX", content))], "ok"
 
     # ------------------------------------------------------------------
     # 4. 纯域名兜底处理
     # 特征：包含点，且不含路径符号(/)或空格
+    # 兜底也要校验：去掉首尾点后必须像域名，否则 "^"、"|"、路径这类
+    # 残留会原样变成永远匹配不上的废规则。
     # ------------------------------------------------------------------
-    # 这里故意分两层：先看它像不像域名，再看是不是纯数字。
-    # 合并成一个长条件会看不出这个层次，所以保留嵌套。
-    if "." in line and "/" not in line and " " not in line:  # noqa: SIM102
-        # 纯数字加点只可能是写错的 IP（999.999.999.999），不可能是域名
-        if not line.replace(".", "").isdigit():
-            return Rule(
-                "DOMAIN-SUFFIX", _normalize_value("DOMAIN-SUFFIX", line)
-            ), "ok"
+    if "." in line and "/" not in line and " " not in line:
+        candidate = line.strip(".")
+        if _validate_value("DOMAIN-SUFFIX", candidate):
+            return [Rule("DOMAIN-SUFFIX", _normalize_value("DOMAIN-SUFFIX", candidate))], "ok"
 
-    return None, UNRECOGNIZED
+    return [], UNRECOGNIZED
 
 
 # ======================================================================
@@ -373,8 +472,8 @@ def process_rules(cfg: dict, raw_rules: list[str]) -> tuple[list[Rule], dict]:
     count_skip = 0
     count_drop = 0
     # 字典顺序即日志里的展示顺序：类型不支持最常见，空值最少见
-    drop_detail = {UNSUPPORTED: 0, UNRECOGNIZED: 0, EMPTY_VALUE: 0}
-    drop_samples = {UNSUPPORTED: [], UNRECOGNIZED: [], EMPTY_VALUE: []}
+    drop_detail = {UNSUPPORTED: 0, UNRECOGNIZED: 0, EMPTY_VALUE: 0, INVALID: 0}
+    drop_samples = {UNSUPPORTED: [], UNRECOGNIZED: [], EMPTY_VALUE: [], INVALID: []}
     count_vip_dupe = 0
     count_source_dupe = 0
     count_filtered = 0
@@ -409,7 +508,7 @@ def process_rules(cfg: dict, raw_rules: list[str]) -> tuple[list[Rule], dict]:
     common_set = set()
 
     for line in raw_rules:
-        rule, status = _parse_line(line)
+        rules, status = _parse_line(line)
 
         # 不是规则的输入（空行、注释）：直接跳过，不计入任何"丢弃"
         if status == SKIP:
@@ -425,39 +524,41 @@ def process_rules(cfg: dict, raw_rules: list[str]) -> tuple[list[Rule], dict]:
                 samples.append(line.strip())
             continue
 
-        # 优先级检查：如果 VIP 里已经有了，跳过
-        if rule in vip_set:
-            count_vip_dupe += 1
-            continue
+        # 一行可能产出多条规则（hosts 行一个 IP 对多个域名），逐条处理
+        for rule in rules:
+            # 优先级检查：如果 VIP 里已经有了，跳过
+            if rule in vip_set:
+                count_vip_dupe += 1
+                continue
 
-        # 去重检查：如果普通池里已经有了，跳过
-        if rule in common_set:
-            count_source_dupe += 1
-            continue
+            # 去重检查：如果普通池里已经有了，跳过
+            if rule in common_set:
+                count_source_dupe += 1
+                continue
 
-        # 过滤检查
-        is_filtered = False
-        if rule in ignored_set:
-            is_filtered = True
-        else:
-            # 关键词匹配的对象是"类型,值"，与改造前的整行一致
-            haystack = f"{rule.type},{rule.value}".lower()
-
-            hit_exclude = any(kw in haystack for kw in exclude_keywords)
-            hit_include = any(kw in haystack for kw in include_keywords)
-
-            # 两种情况要过滤：
-            #   命中排除词        —— 黑名单
-            #   配了白名单却没命中 —— 不在保留范围内
-            if hit_exclude or (include_keywords and not hit_include):
+            # 过滤检查
+            is_filtered = False
+            if rule in ignored_set:
                 is_filtered = True
+            else:
+                # 关键词匹配的对象是"类型,值"，与改造前的整行一致
+                haystack = f"{rule.type},{rule.value}".lower()
 
-        if is_filtered:
-            count_filtered += 1
-            continue
+                hit_exclude = any(kw in haystack for kw in exclude_keywords)
+                hit_include = any(kw in haystack for kw in include_keywords)
 
-        # 通过所有检查，加入集合
-        common_set.add(rule)
+                # 两种情况要过滤：
+                #   命中排除词        —— 黑名单
+                #   配了白名单却没命中 —— 不在保留范围内
+                if hit_exclude or (include_keywords and not hit_include):
+                    is_filtered = True
+
+            if is_filtered:
+                count_filtered += 1
+                continue
+
+            # 通过所有检查，加入集合
+            common_set.add(rule)
 
     # 4. 排序合并
     vip_list = list(vip_set)

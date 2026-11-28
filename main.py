@@ -44,6 +44,12 @@ def main():
         traceback.print_exc()
         return 1
 
+    # 配置加载阶段有 error（YAML 写坏、字段类型不对等）：
+    # 这些配置不会生成任务，records 里看不到它们。若只看 records，
+    # 剩下的任务全成功就会返回 0，坏掉的规则集旧产物留在仓库里没人知道。
+    if manager.load_errors:
+        return 1
+
     # 一个任务都没跑（例如配置目录不存在）同样是异常状态：
     # 这时候"没有失败"只是因为什么都没做，不能算成功。
     if not records:

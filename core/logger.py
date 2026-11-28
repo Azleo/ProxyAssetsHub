@@ -56,10 +56,12 @@ TEXT = {
     "DROP_UNSUPPORTED": "类型不支持",
     "DROP_UNRECOGNIZED": "格式未识别",
     "DROP_EMPTY": "空值",
+    "DROP_INVALID": "值不合法",
     "CONV_ITEM": "{format}: {rules} 条",
     "CONV_DROPPED": "（丢弃 {dropped}）",
     "WRITE_ITEM": "{format}: {files} 文件",
     "NO_OUTPUT": "全部下载失败，本任务没有产出",
+    "EMPTY_OUTPUT": "清洗后没有可用规则，未写入文件（保留上一版产物）",
     # --- 问题清单 ---
     "PROBLEM_HEAD": "发现 {n} 个问题：",
     "PROBLEM_ITEM": "  {i}. {scope} · {text}",

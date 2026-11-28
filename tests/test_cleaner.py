@@ -17,6 +17,7 @@ import unittest
 
 from core.rule.processor_rule import (
     EMPTY_VALUE,
+    INVALID,
     _parse_line,
     clean_rule_line,
     process_rules,
@@ -157,7 +158,8 @@ class TestCleanIpValidation(unittest.TestCase):
         )
 
     def test_single_ip_becomes_ip_rule(self):
-        self.assertEqual(clean_rule_line("10.0.0.1"), ("IP-CIDR", "10.0.0.1"))
+        """单个地址补成 /32：客户端要的是 CIDR 写法，裸 IP 未必认。"""
+        self.assertEqual(clean_rule_line("10.0.0.1"), ("IP-CIDR", "10.0.0.1/32"))
 
 
 class TestCleanYamlPrefix(unittest.TestCase):
@@ -179,9 +181,9 @@ class TestCleanEmptyValue(unittest.TestCase):
     """有类型但没值，属于"空值"，要和"认不出格式"区分开。"""
 
     def test_type_without_value_is_empty(self):
-        rule, status = _parse_line("DOMAIN,")
+        rules, status = _parse_line("DOMAIN,")
 
-        self.assertIsNone(rule)
+        self.assertEqual(rules, [])
         self.assertEqual(status, EMPTY_VALUE)
 
     def test_empty_value_counts_as_drop_not_skip(self):
@@ -250,7 +252,7 @@ class TestCleanHosts(unittest.TestCase):
 
     def test_single_ip_is_still_ip_rule(self):
         """只有一段地址的，仍然是 IP 规则，不能误判成 hosts。"""
-        self.assertEqual(clean_rule_line("10.0.0.1"), ("IP-CIDR", "10.0.0.1"))
+        self.assertEqual(clean_rule_line("10.0.0.1"), ("IP-CIDR", "10.0.0.1/32"))
 
 
 class TestCleanReject(unittest.TestCase):
@@ -279,6 +281,129 @@ class TestCleanReject(unittest.TestCase):
         self.assertEqual(
             clean_rule_line("'DOMAIN,example.com'"), ("DOMAIN", "example.com")
         )
+
+
+class TestCleanAdBlockEdge(unittest.TestCase):
+    """AdBlock 语法里不是分流规则的写法要挡掉，不能变成垃圾域名。"""
+
+    def test_exception_rule_is_skipped(self):
+        """@@||... 是"不要拦截"的例外规则，对分流没有意义。"""
+        rules, status = _parse_line("@@||example.com^")
+
+        self.assertEqual(rules, [])
+        self.assertEqual(status, "skip")
+
+    def test_element_hiding_rule_is_skipped(self):
+        """example.com##.ad 是页面元素隐藏规则，不能变成 DOMAIN-SUFFIX。
+
+        这类域名只用于屏蔽页面元素，一旦混进分流规则，
+        就会把正常网站按代理/拦截规则处理。
+        """
+        for line in ("example.com##.ad", "example.com#@#.ad", "example.com#?#.ad"):
+            rules, status = _parse_line(line)
+            self.assertEqual(rules, [], line)
+            self.assertEqual(status, "skip", line)
+
+    def test_single_pipe_anchor_is_stripped(self):
+        self.assertEqual(
+            clean_rule_line("|example.com"), ("DOMAIN-SUFFIX", "example.com")
+        )
+
+    def test_modifier_on_plain_domain_is_stripped(self):
+        self.assertEqual(
+            clean_rule_line("example.com^"), ("DOMAIN-SUFFIX", "example.com")
+        )
+
+    def test_domain_with_path_is_rejected(self):
+        """||example.com/path 带路径的，不是域名后缀，要丢弃。"""
+        rules, status = _parse_line("||example.com/path^")
+
+        self.assertEqual(rules, [])
+        self.assertEqual(status, "unrecognized")
+
+    def test_lone_dots_are_not_rules(self):
+        """孤立点号不能变成空值域名规则。"""
+        for line in (".", "..", "..."):
+            rules, status = _parse_line(line)
+            self.assertEqual(rules, [], line)
+            self.assertEqual(status, "unrecognized", line)
+
+
+class TestCleanValueValidation(unittest.TestCase):
+    """值本身不合法时要丢弃，不能原样写进产物。"""
+
+    def test_invalid_ip_value_is_dropped(self):
+        rules, status = _parse_line("IP-CIDR,not-an-ip,Direct")
+
+        self.assertEqual(rules, [])
+        self.assertEqual(status, INVALID)
+
+    def test_ip_version_mismatch_is_dropped(self):
+        """IP-CIDR 给了 IPv6 网段，类型和值不匹配。"""
+        rules, status = _parse_line("IP-CIDR,2001:db8::/32,Direct")
+
+        self.assertEqual(rules, [])
+        self.assertEqual(status, INVALID)
+
+    def test_invalid_domain_is_dropped(self):
+        rules, status = _parse_line("DOMAIN,foo bar,Direct")
+
+        self.assertEqual(rules, [])
+        self.assertEqual(status, INVALID)
+
+    def test_leading_dot_is_normalized(self):
+        """.google.com 和 google.com 是同一个域名，必须能去重。"""
+        self.assertEqual(
+            clean_rule_line("DOMAIN-SUFFIX,.google.com"),
+            clean_rule_line("DOMAIN-SUFFIX,google.com"),
+        )
+
+    def test_cidr_host_bits_are_normalized(self):
+        """10.0.0.1/24 和 10.0.0.0/24 是同一个网段，必须能去重。"""
+        self.assertEqual(
+            clean_rule_line("IP-CIDR,10.0.0.1/24"),
+            clean_rule_line("IP-CIDR,10.0.0.0/24"),
+        )
+
+    def test_ip_asn_with_spaces(self):
+        """AS 1234 这种带空格的写法要归一成纯数字。"""
+        self.assertEqual(clean_rule_line("IP-ASN,AS 1234"), ("IP-ASN", "1234"))
+
+    def test_ip_asn_bad_value_is_dropped(self):
+        rules, status = _parse_line("IP-ASN,ASN1234")
+
+        self.assertEqual(rules, [])
+        self.assertEqual(status, INVALID)
+
+
+class TestCleanHostsMulti(unittest.TestCase):
+    """hosts 行：一个 IP 可以带多个域名，IPv6 也要认。"""
+
+    def test_one_ip_multiple_domains(self):
+        rules, status = _parse_line("0.0.0.0 a.com b.com")
+
+        self.assertEqual(status, "ok")
+        self.assertEqual(
+            [tuple(rule) for rule in rules],
+            [("DOMAIN", "a.com"), ("DOMAIN", "b.com")],
+        )
+
+    def test_ipv6_hosts_line(self):
+        rules, status = _parse_line("::1 example.com")
+
+        self.assertEqual(status, "ok")
+        self.assertEqual([tuple(rule) for rule in rules], [("DOMAIN", "example.com")])
+
+    def test_multi_domain_line_yields_all_rules_in_pipeline(self):
+        """流水线里一行多域名要全部产出，不能只留第一条。"""
+        from core.rule.processor_rule import process_rules
+
+        result, stats = process_rules(
+            {"name": "x", "filters": {}}, ["0.0.0.0 a.com b.com c.com"]
+        )
+
+        self.assertEqual(len(result), 3)
+        self.assertEqual(stats["total"], 3)
 
 
 if __name__ == "__main__":

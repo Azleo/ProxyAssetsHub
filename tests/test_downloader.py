@@ -142,7 +142,7 @@ class TestDownloadSources(unittest.TestCase):
 
 
 class TestDecode(unittest.TestCase):
-    """编码优先按响应头，其次 utf-8，最后 gb18030。"""
+    """解码顺序：utf-8 -> 响应头声明的编码 -> gb18030。"""
 
     def test_utf8(self):
         resp = make_response("中文".encode(), encoding="utf-8")
@@ -160,6 +160,20 @@ class TestDecode(unittest.TestCase):
     def test_unknown_encoding_name(self):
         """响应头里是个不认识的编码名，不能因此把整个源丢掉。"""
         resp = make_response("中文".encode(), encoding="x-unknown")
+        self.assertEqual(downloader._decode(resp), "中文")
+
+    def test_latin1_declared_does_not_mangle_utf8(self):
+        """requests 对没写 charset 的 text/* 会声明 ISO-8859-1。
+
+        这个编码能解任何字节、永不抛错，如果信它，UTF-8 的中文会静默变乱码。
+        必须跳过它，先按 utf-8 解。
+        """
+        resp = make_response("中文".encode(), encoding="ISO-8859-1")
+        self.assertEqual(downloader._decode(resp), "中文")
+
+    def test_gbk_declared_still_works(self):
+        """真正的 GBK 声明要保留优先权（utf-8 解不开，会回退到它）。"""
+        resp = make_response("中文".encode("gb18030"), encoding="gb18030")
         self.assertEqual(downloader._decode(resp), "中文")
 
 
