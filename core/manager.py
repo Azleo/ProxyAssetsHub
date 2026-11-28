@@ -4,6 +4,7 @@ import os
 import time
 import traceback
 from datetime import datetime
+from pathlib import Path
 
 from core.constants import LOG_LEVEL_INFO
 from core.downloader import download_sources
@@ -51,8 +52,13 @@ class Manager:
     它不关心日志长什么样，只把"发生了什么"告诉 Logger。
     """
 
-    def __init__(self, level=LOG_LEVEL_INFO):
-        self.project_root = os.getcwd()
+    def __init__(self, level=LOG_LEVEL_INFO, project_root=None):
+        # 用仓库根目录定位配置和产物，而不是当前工作目录：
+        # 从别的目录启动程序时，os.getcwd() 找不到 configs，产物也会写错位置。
+        # project_root 可显式传入，测试用它隔离到临时目录。
+        self.project_root = project_root or str(
+            Path(__file__).resolve().parent.parent
+        )
         Logger.init(level)
         # 每个任务跑完后的结果，最后交给 Logger 打印总表
         self.records = []
@@ -218,6 +224,9 @@ class Manager:
         return {
             "category": category,
             "collection": cfg["collection"],
+            # 这个任务要求输出哪些格式（小写）。README 按客户端统计成功数时要用：
+            # 只有"本来就要输出这个客户端"的任务才算进该客户端的分母。
+            "requested_formats": list(cfg.get("formats_data") or []),
             "ok_src": 0,
             "n_src": len(cfg.get("sources", [])),
             "lines_in": 0,
@@ -295,9 +304,10 @@ class Manager:
                 }
             )
             writes.append(row)
-
-        # 产物信息是"写成功一个文件才有一条"，所以放在全部写完之后收集
-        self._collect_artifacts(record, writes, category)
+            # 写完一个格式就登记产物：万一下一个格式抛异常，
+            # 前面已经写成功的文件也能进 README（否则会出现
+            # "文件真实存在、README 却不列"的不一致）。
+            self._collect_artifacts(record, [row], category)
 
         Logger.convert_summary(convert_rows)
         Logger.write_summary(convert_rows, time.time() - write_started)
@@ -359,9 +369,11 @@ class Manager:
         name = cfg.get("name", "Unknown")
         row = self._new_format_row(fmt)
 
-        # 配置里写了这个格式但程序没有对应实现：报出来，这个格式按失败处理
+        # 配置里写了这个格式但程序没有对应实现：报出来，这个格式按失败处理，
+        # 丢弃数按"这批规则一条都没输出"记，否则日志里的丢弃数会漏掉它们。
         formatter = AVAILABLE_FORMATTERS.get(category, {}).get(fmt)
         if not formatter:
+            row["dropped"] = len(data)
             Logger.problem("error", Logger.msg("NO_FORMATTER", format=fmt), scope=name)
             return row
 
@@ -472,14 +484,12 @@ class Manager:
         if not artifacts:
             return
 
-        ok = sum(1 for r in self.records if r["state"] == "成功")
         try:
             write_client_readmes(
                 project_root=self.project_root,
                 artifacts=artifacts,
                 run_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                ok=ok,
-                total=len(self.records),
+                records=self.records,
             )
         except OSError as error:  # 报告写不出来不该中断整个运行
             Logger.problem("error", f"状态文件写入失败：{error}")

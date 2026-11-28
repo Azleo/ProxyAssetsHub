@@ -1,6 +1,7 @@
 # core/writer.py
 
 import os
+import re
 from collections import defaultdict
 from datetime import datetime
 
@@ -12,12 +13,27 @@ from core.constants import (
 )
 
 
-def _read_updated(text: str, prefix: str):
+def _updated_pattern(comment_symbol: str) -> re.Pattern:
+    """
+    构造 UPDATED 行的严格匹配规则。
+
+    为什么要严格：用户自定义头部里如果恰好写着 "UPDATED: 说明"，
+    宽松的 startswith 会把它当成程序写的时间戳行删掉，
+    结果是那行消失、而且每次运行都判定"内容变了"反复重写。
+    只有"注释符 + UPDATED: UTC+8 + 完整时间戳"才算数。
+    """
+    return re.compile(
+        rf"^{re.escape(comment_symbol)}\s*UPDATED:\s*UTC\+8\s+"
+        rf"\d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}}:\d{{2}}$",
+        re.MULTILINE,
+    )
+
+
+def _read_updated(text: str, pattern: re.Pattern):
     """从文件内容里取出 UPDATED 记录的时间（去掉 UTC+8 前缀）。"""
     for line in text.splitlines():
-        if line.startswith(prefix):
-            value = line[len(prefix):].strip()
-            return value.replace("UTC+8", "").strip()
+        if pattern.match(line):
+            return line.split("UPDATED:", 1)[1].replace("UTC+8", "").strip()
     return None
 
 
@@ -106,7 +122,7 @@ def write_output(project_root, category, sub_path, cfg, item) -> tuple[bool, str
     body_lines.extend(content_lines)
 
     new_body = "\n".join(body_lines) + "\n"
-    updated_prefix = f"{comment_symbol} UPDATED:"
+    updated_pattern = _updated_pattern(comment_symbol)
 
     # 旧文件存在时，先去掉它自己的 UPDATED 行再比对
     if os.path.exists(path):
@@ -116,18 +132,18 @@ def write_output(project_root, category, sub_path, cfg, item) -> tuple[bool, str
         except OSError:
             old_text = None
 
-        if old_text is not None and updated_prefix in old_text:
+        if old_text is not None and updated_pattern.search(old_text):
             old_body = (
                 "\n".join(
                     line
                     for line in old_text.splitlines()
-                    if not line.startswith(updated_prefix)
+                    if not updated_pattern.match(line)
                 )
                 + "\n"
             )
             if old_body == new_body:
                 # 内容完全没有变化：文件保持原样
-                return True, None, path, _read_updated(old_text, updated_prefix)
+                return True, None, path, _read_updated(old_text, updated_pattern)
 
     # 内容有变化（或文件不存在）：写入
     if want_header:
@@ -143,10 +159,18 @@ def write_output(project_root, category, sub_path, cfg, item) -> tuple[bool, str
         updated = None
         content = new_body
 
+    # 原子写：先写同目录临时文件，再整体替换。
+    # 直接覆盖时如果进程中途被杀，会留下截断的坏文件，
+    # 而它会被当成"最新产物"提交出去——比不写更糟。
+    tmp_path = f"{path}.tmp"
     try:
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
+        with open(tmp_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
+        os.replace(tmp_path, path)
         return True, None, path, updated
-
     except OSError as e:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
         return False, f"{path} ({e})", None, None

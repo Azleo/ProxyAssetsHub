@@ -50,6 +50,10 @@ jobs:
       # 步骤1: 检出仓库代码
       - name: Checkout Repository
         uses: actions/checkout@v5
+        with:
+          # 默认只取最新一次提交（shallow）。后面用 git pull --rebase 时，
+          # 一旦远端和本地分叉就需要共同祖先，浅历史会直接失败。
+          fetch-depth: 0
 
       # 步骤2: 设置 Python 环境
       # 这里固定用 Python 3.12（和当初验证过的一致），改之前先本地跑一遍测试
@@ -92,8 +96,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          # 暂存所有更改的文件 (包括新建、修改的文件)
-          git add .
+          # 只暂存产物目录：程序只会改这两个目录下的文件，
+          # 用 git add . 会把工作区里任何杂物也带进提交
+          git add -A rule rewrite
 
           # 检查是否有实际的更改需要提交
           # 如果没有更改，git diff-index --quiet 会成功（退出码0），! git diff-index --quiet 为 false，跳过提交
@@ -106,7 +111,7 @@ jobs:
 
             # 将更改推送到当前分支
             # GITHUB_TOKEN 是 GitHub Actions 提供的默认令牌，通常具有足够的权限
-            git pull --rebase origin main
+            git pull --rebase origin "${{ github.ref_name }}"
             git push
 
           else

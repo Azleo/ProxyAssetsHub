@@ -99,6 +99,25 @@ def _check_field_types(cfg: dict, filename: str, problems: list) -> bool:
             problems.append(_problem("error", "FILTER_ITEM_NOT_LIST", filename, key=key))
             return False
 
+    # custom_headers 不能只校验第一层：header_lines 写成字符串时，
+    # formatter 会把它逐字符拆成好几行注释，静默写进产物。
+    headers = cfg.get("custom_headers") or {}
+    for fmt_name, header_item in headers.items():
+        if not isinstance(header_item, dict):
+            problems.append(
+                _problem("error", "CUSTOM_HEADER_NOT_DICT", filename, format=fmt_name)
+            )
+            return False
+        lines = header_item.get("header_lines")
+        if lines is not None and (
+            not isinstance(lines, list)
+            or not all(isinstance(line, str) for line in lines)
+        ):
+            problems.append(
+                _problem("error", "HEADER_LINES_NOT_LIST", filename, format=fmt_name)
+            )
+            return False
+
     # 这两个字段会变成文件名和规则行的一部分，必须是字符串
     for key in ("collection", "policy"):
         if cfg.get(key) is not None and not isinstance(cfg[key], str):
@@ -169,7 +188,14 @@ def _preprocess_config(cfg: dict, problems: list) -> dict | None:
 
     valid_sources = []
     for item in raw_sources:
-        if isinstance(item, str) and item.strip():
+        # 非字符串项（误写成数字、字典等）必须报出来：
+        # 静默跳过会让人以为这个源在生效，实际根本没下载。
+        if not isinstance(item, str):
+            problems.append(
+                _problem("error", "SOURCE_ITEM_NOT_STR", filename, value=item)
+            )
+            continue
+        if item.strip():
             valid_sources.append(item.strip())
 
     if not valid_sources:

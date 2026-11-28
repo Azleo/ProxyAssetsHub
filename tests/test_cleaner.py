@@ -116,10 +116,12 @@ class TestCleanCase(unittest.TestCase):
             clean_rule_line("USER-AGENT,MyApp/1.0"), ("USER-AGENT", "MyApp/1.0")
         )
 
-    def test_process_name_keeps_case(self):
-        self.assertEqual(
-            clean_rule_line("PROCESS-NAME,Telegram"), ("PROCESS-NAME", "Telegram")
-        )
+    def test_process_name_is_dropped(self):
+        """PROCESS-NAME 没有已启用客户端能输出，按"类型不支持"丢弃。"""
+        rules, status = _parse_line("PROCESS-NAME,Telegram")
+
+        self.assertEqual(rules, [])
+        self.assertEqual(status, "unsupported")
 
     def test_geoip_is_uppercased(self):
         """国家代码统一大写，各家都写 CN、US。"""

@@ -101,12 +101,12 @@ class TestTerminalMode(LoggerTestBase):
 
         self.assertIn("ProxyAssetsHub · 开始 12:00:00 · 1 个任务", out)
         self.assertIn("[1/1] Direct规则集", out)
-        self.assertIn("下载  1/1 成功 · 100 行", out)
-        self.assertIn("解析  输入 100 → 输出 85", out)
+        self.assertIn("1/1 成功 · 100 行", out)
+        self.assertIn("输入 100 → 输出 85", out)
         self.assertIn("类型不支持 2", out)
         self.assertIn("跳过 8", out)
-        self.assertIn("转换  quantumultx: 85 条", out)
-        self.assertIn("写入  quantumultx: 1 文件", out)
+        self.assertIn("quantumultx: 85 条", out)
+        self.assertIn("quantumultx: 1 文件", out)
         self.assertIn("阶段", out)
         self.assertIn(MARK_OK, out)
         self.assertIn(MARK_OK + " 全部正常", out)
@@ -441,6 +441,30 @@ class TestCiSummaries(LoggerTestBase):
 
         self.assertIn("FAIL Timeout", out)
         self.assertIn("::error::", out, "CI 里要用注解的形式，才会浮到页面顶部")
+
+class TestFitUrl(unittest.TestCase):
+    """URL 截断按显示宽度算，不是按字符数。"""
+
+    def test_short_url_unchanged(self):
+        from core.logger import _fit_url
+
+        self.assertEqual(_fit_url("https://a.com/x"), "a.com/x")
+
+    def test_long_url_is_cut(self):
+        from core.logger import _fit_url
+
+        out = _fit_url("https://a.com/" + "x" * 100)
+
+        self.assertTrue(out.endswith("…"))
+        self.assertLessEqual(_width(out), 60)
+
+    def test_wide_chars_count_as_two(self):
+        from core.logger import _fit_url
+
+        out = _fit_url("https://a.com/" + "中" * 40)
+
+        self.assertTrue(out.endswith("…"))
+        self.assertLessEqual(_width(out), 60)
 
 
 if __name__ == "__main__":

@@ -345,6 +345,46 @@ class TestConfigErrors(LoaderTestBase):
                             and p["level"] == "error" for p in problems))
 
 
+class TestSourceAndHeaderTypes(LoaderTestBase):
+    """sources 和 custom_headers 的深层类型也要校验。"""
+
+    def test_non_string_source_reports_error(self):
+        self.write(
+            "a.yaml",
+            "name: 'X'\nformats: ['quantumultx']\nsources:\n  - 123\n  - 'https://x/1'\n",
+        )
+
+        configs, problems, _ = self.load()
+
+        self.assertEqual(len(configs), 1, "有效源仍要加载")
+        self.assertTrue(
+            any(p["code"] == "SOURCE_ITEM_NOT_STR" and p["level"] == "error"
+                for p in problems)
+        )
+
+    def test_header_lines_must_be_list_of_str(self):
+        self.write(
+            "a.yaml",
+            VALID_CONFIG + "custom_headers:\n  quantumultx:\n    header_lines: 'abc'\n",
+        )
+
+        configs, problems, _ = self.load()
+
+        self.assertEqual(configs, [])
+        self.assertTrue(any(p["code"] == "HEADER_LINES_NOT_LIST" for p in problems))
+
+    def test_custom_header_value_must_be_dict(self):
+        self.write(
+            "a.yaml",
+            VALID_CONFIG + "custom_headers:\n  quantumultx: 'abc'\n",
+        )
+
+        configs, problems, _ = self.load()
+
+        self.assertEqual(configs, [])
+        self.assertTrue(any(p["code"] == "CUSTOM_HEADER_NOT_DICT" for p in problems))
+
+
 class TestMissingDir(LoaderTestBase):
     """阶段目录不存在时返回空列表 + 一条 debug 问题，不崩溃。"""
 

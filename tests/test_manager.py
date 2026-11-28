@@ -112,7 +112,7 @@ class TestOutputConflict(unittest.TestCase):
 
         manager_module.AVAILABLE_FORMATTERS["rule"]["fake"] = FakeFormatter
         manager_module.AVAILABLE_FORMATTERS["rewrite"]["fake"] = FakeFormatter
-        self.mgr = Manager(level=1)
+        self.mgr = Manager(level=1, project_root=self._tmp.name)
 
     def tearDown(self):
         manager_module.AVAILABLE_FORMATTERS["rule"].pop("fake", None)
@@ -188,7 +188,7 @@ class TestRunTaskFlow(unittest.TestCase):
         os.chdir(self._tmp.name)
 
         manager_module.AVAILABLE_FORMATTERS["rule"]["fake"] = FakeFormatter
-        self.mgr = Manager(level=1)
+        self.mgr = Manager(level=1, project_root=self._tmp.name)
 
     def tearDown(self):
         manager_module.AVAILABLE_FORMATTERS["rule"].pop("fake", None)
@@ -356,7 +356,7 @@ class TestLoadErrors(unittest.TestCase):
         os.makedirs(os.path.join("configs", "rewrite"))
 
         manager_module.AVAILABLE_FORMATTERS["rule"]["fake"] = FakeFormatter
-        self.mgr = Manager(level=1)
+        self.mgr = Manager(level=1, project_root=self._tmp.name)
 
     def tearDown(self):
         manager_module.AVAILABLE_FORMATTERS["rule"].pop("fake", None)
@@ -402,6 +402,119 @@ class TestLoadErrors(unittest.TestCase):
         self.run_manager()
 
         self.assertEqual(self.mgr.load_errors, 0)
+
+class _BrokenFormatter:
+    """模拟第二个格式转换时抛异常。"""
+
+    @staticmethod
+    def format_rules(*args, **kwargs):
+        raise ValueError("第二个格式炸了")
+
+
+def _one_rule_processor(processor_cfg, raw):
+    return ["DOMAIN,a.com"], {
+        "source": len(raw),
+        "skip": 0,
+        "drop": 0,
+        "drop_detail": {},
+        "drop_samples": {},
+        "filtered": 0,
+        "dup_src": 0,
+        "dup_vip": 0,
+        "vip": 0,
+        "total": 1,
+    }
+
+
+class TestPartialFormat(unittest.TestCase):
+    """某个格式中途抛异常时，前面已写成功的产物仍要登记进 record。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._old_cwd = os.getcwd()
+        os.chdir(self._tmp.name)
+        manager_module.AVAILABLE_FORMATTERS["rule"]["fake"] = FakeFormatter
+        manager_module.AVAILABLE_FORMATTERS["rule"]["broken"] = _BrokenFormatter
+        self.mgr = Manager(level=1, project_root=self._tmp.name)
+
+    def tearDown(self):
+        manager_module.AVAILABLE_FORMATTERS["rule"].pop("fake", None)
+        manager_module.AVAILABLE_FORMATTERS["rule"].pop("broken", None)
+        os.chdir(self._old_cwd)
+        self._tmp.cleanup()
+
+    def test_first_format_artifact_is_kept(self):
+        cfg = {
+            "name": "测试规则集",
+            "collection": "Test",
+            "__sub_path__": "",
+            "sources": ["https://x/1.list"],
+            "formats_data": {
+                "fake": {"policy": "Test", "header_lines": []},
+                "broken": {"policy": "Test", "header_lines": []},
+            },
+        }
+        fake_download = (
+            ["DOMAIN,a.com"],
+            [
+                {
+                    "index": 1,
+                    "total": 1,
+                    "url": "https://x/1.list",
+                    "ok": True,
+                    "lines": 1,
+                    "error": None,
+                    "scope": "测试规则集",
+                }
+            ],
+        )
+
+        with patch.object(
+            manager_module, "download_sources", return_value=fake_download
+        ), redirect_stdout(io.StringIO()):
+            record = self.mgr._run_task("rule", cfg, _one_rule_processor, 1, 1)
+
+        self.assertEqual(record["state"], "失败")
+        self.assertEqual(len(record["formats"]), 1, "第一个格式的产物要登记进 record")
+
+
+class TestNoFormatter(unittest.TestCase):
+    """配置了没有实现的格式：这块规则一条都没产出，丢弃数要如实记。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._old_cwd = os.getcwd()
+        os.chdir(self._tmp.name)
+        self.mgr = Manager(level=1, project_root=self._tmp.name)
+
+    def tearDown(self):
+        os.chdir(self._old_cwd)
+        self._tmp.cleanup()
+
+    def test_missing_formatter_counts_all_as_dropped(self):
+        cfg = {
+            "name": "X",
+            "collection": "X",
+            "__sub_path__": "",
+            "formats_data": {"nosuchfmt": {}},
+        }
+
+        with redirect_stdout(io.StringIO()):
+            row = self.mgr._dispatch_write(
+                cfg, ["DOMAIN,a.com", "DOMAIN,b.com"], "nosuchfmt", {}, "rule"
+            )
+
+        self.assertFalse(row["ok"])
+        self.assertEqual(row["dropped"], 2)
+
+
+class TestProjectRoot(unittest.TestCase):
+    def test_default_project_root_is_repository_root(self):
+        """默认用仓库根而不是当前目录：从别处启动也能找到 configs。"""
+        import pathlib
+
+        mgr = Manager()
+        self.assertTrue((pathlib.Path(mgr.project_root) / "configs" / "rule").is_dir())
 
 
 if __name__ == "__main__":

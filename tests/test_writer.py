@@ -10,10 +10,8 @@
 # 运行方式（在项目根目录）：
 #   python -m unittest discover -s tests -v
 
-import os
 import pathlib
 import tempfile
-import time
 import unittest
 
 from core.writer import write_output
@@ -221,14 +219,42 @@ class TestNoHeaderMode(WriterTestBase):
         self.assertEqual(text, "DOMAIN,a.com\n")
 
     def test_file_is_rewritten_each_time_without_header(self):
-        self.write(["DOMAIN,a.com"], header=False)
-        first = os.path.getmtime(self.path)
+        """没有 UPDATED 行可比对，所以即使内容相同也会重写。
 
-        time.sleep(0.02)
+        不靠文件 mtime 判断（粗粒度文件系统和 CI 上会抖）：
+        先把文件改成别的内容，再看它是否被覆盖回来。
+        """
         self.write(["DOMAIN,a.com"], header=False)
-        second = os.path.getmtime(self.path)
+        self.path.write_text("外部改坏的内容\n", encoding="utf-8")
 
-        self.assertGreater(second, first, "没有 UPDATED 行可比对，所以每次都会重写")
+        self.write(["DOMAIN,a.com"], header=False)
+
+        self.assertEqual(self.read(), "DOMAIN,a.com\n")
+
+class TestUpdatedStrictness(WriterTestBase):
+    """只有严格的时间戳行才算 UPDATED，用户自定义内容不能被误吞。"""
+
+    def test_custom_header_looking_like_updated_is_kept(self):
+        """用户自定义头部里写 "UPDATED: 说明" 不能被当成程序时间戳行。
+
+        如果被误吞，比对时两边内容不一致，每次运行都会重写文件——
+        这里用"内容没变时文件必须原样不动"来验证。
+        """
+        rules = ["# UPDATED: 用户自定义说明", "DOMAIN,a.com"]
+        self.write(rules)
+        first = self.read()
+
+        self.write(rules)
+
+        self.assertEqual(self.read(), first, "内容没变，不应该重写")
+        self.assertIn("# UPDATED: 用户自定义说明", first)
+
+    def test_no_tmp_file_left_behind(self):
+        """原子写完成后不该留下临时文件。"""
+        self.write(["DOMAIN,a.com"])
+
+        leftovers = list(pathlib.Path(self.root).rglob("*.tmp"))
+        self.assertEqual(leftovers, [])
 
 
 if __name__ == "__main__":

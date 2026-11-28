@@ -84,6 +84,9 @@ TEXT = {
     "ENABLED_UNKNOWN": "enabled 取值无法识别",
     "SOURCES_NOT_LIST": "sources 不是列表",
     "SOURCES_EMPTY": "sources 为空",
+    "SOURCE_ITEM_NOT_STR": "sources 里有一项不是字符串：{value}",
+    "CUSTOM_HEADER_NOT_DICT": "custom_headers 的 {format} 应该是字典",
+    "HEADER_LINES_NOT_LIST": "custom_headers 的 {format}.header_lines 应该是字符串列表",
     "DIR_NOT_FOUND": "配置目录不存在：{path}",
     "NO_OUTPUT_FMT": "没有可输出的格式，已跳过",
     "DEFAULTS_NOT_DICT": "通用配置内容不是键值对",
@@ -105,12 +108,21 @@ URL_WIDTH = 60
 
 
 def _fit_url(url: str, width: int = URL_WIDTH) -> str:
-    """网址去掉协议后压进指定宽度，超出部分从尾部截掉。"""
+    """网址去掉协议后压进指定显示宽度，超出部分从尾部截掉。
+
+    按显示列宽算而不是字符数：中文域名/全角字符占两列，
+    按字符数截断会导致终端里这一行超出预期。
+    """
     if "://" in url:
         url = url.split("://", 1)[1]
-    if len(url) <= width:
+    if _width(url) <= width:
         return url
-    return url[: width - 1] + "…"
+    result = ""
+    for char in url:
+        if _width(result + char) > width - 1:
+            break
+        result += char
+    return result + "…"
 
 
 def _drop_label(code: str) -> str:

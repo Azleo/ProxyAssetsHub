@@ -14,6 +14,13 @@ import unittest
 from core.reporter import _sub_dir, build_readme
 
 
+def records_for(*formats, state="成功"):
+    """构造 manager 传过来的任务记录（README 按客户端统计成功数要用）。"""
+    return [
+        {"category": "rule", "state": state, "requested_formats": list(formats)}
+    ]
+
+
 def artifact(collection="Advertising", rules=1234, updated="2026-11-26 05:12:33",
              files=None):
     return {
@@ -118,7 +125,7 @@ class TestOrderStable(unittest.TestCase):
                 artifact(collection="zeta", files=["rule/QuantumultX/zeta.list"]),
                 artifact(collection="alpha", files=["rule/QuantumultX/alpha.list"]),
             ]
-            write_client_readmes(d, artifacts, "2026-11-27 07:30:12", 2, 2)
+            write_client_readmes(d, artifacts, "2026-11-27 07:30:12", records_for("quantumultx"))
 
             text = (pathlib.Path(d) / "rule" / "QuantumultX" / "README.md").read_text(
                 encoding="utf-8"
@@ -137,7 +144,7 @@ class TestOrderStable(unittest.TestCase):
                 artifact(collection="alpha", files=["rule/QuantumultX/alpha.list"]),
                 artifact(collection="zeta", files=["rule/QuantumultX/AI/zeta.list"]),
             ]
-            write_client_readmes(d, artifacts, "2026-11-27 07:30:12", 2, 2)
+            write_client_readmes(d, artifacts, "2026-11-27 07:30:12", records_for("quantumultx"))
 
             text = (pathlib.Path(d) / "rule" / "QuantumultX" / "README.md").read_text(
                 encoding="utf-8"
@@ -217,7 +224,7 @@ class TestMultiFileMerge(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as root:
             written = write_client_readmes(
-                root, artifacts, "2026-11-27 07:00:00", 1, 1
+                root, artifacts, "2026-11-27 07:00:00", records_for("clash")
             )
             text = pathlib.Path(written[0]).read_text(encoding="utf-8")
 
@@ -238,14 +245,51 @@ class TestNoArtifacts(unittest.TestCase):
                 project_root=root,
                 artifacts=[],
                 run_time="2026-11-27 07:30:12",
-                ok=0,
-                total=0,
+                records=[],
             )
 
             self.assertEqual(written, [])
             self.assertEqual(
                 list(pathlib.Path(root).rglob("README.md")), []
             )
+
+class TestClientStats(unittest.TestCase):
+    """README 里的成功数只统计"本来就要输出这个客户端"的任务。"""
+
+    def test_counts_only_related_tasks(self):
+        from core.reporter import _client_stats
+
+        records = [
+            {"category": "rule", "state": "成功", "requested_formats": ["quantumultx"]},
+            {"category": "rule", "state": "失败", "requested_formats": ["quantumultx"]},
+            {"category": "rule", "state": "成功", "requested_formats": ["clash"]},
+        ]
+
+        self.assertEqual(_client_stats(records, "rule", "QuantumultX"), (1, 2))
+        self.assertEqual(_client_stats(records, "rule", "Clash"), (1, 1))
+
+
+class TestGroupingRobustness(unittest.TestCase):
+    def test_interleaved_same_folder_is_merged(self):
+        """同一子目录的条目即使被隔开，也要合并成一个标题。"""
+        artifacts = [
+            artifact(collection="a", files=["rule/QuantumultX/AI/a.list"]),
+            artifact(collection="b", files=["rule/QuantumultX/b.list"]),
+            artifact(collection="c", files=["rule/QuantumultX/AI/c.list"]),
+        ]
+
+        md = build_readme("QuantumultX", artifacts, "2026-11-27 07:30:12", 1, 1)
+
+        self.assertEqual(md.count("### 📁 AI"), 1)
+
+    def test_unknown_path_falls_back_to_root(self):
+        self.assertEqual(_sub_dir("weird/path/x.list", "QuantumultX"), "")
+
+    def test_dot_directory_is_not_stripped(self):
+        """removeprefix 只剥 "./"，不能把以点开头的目录名削掉。"""
+        from core.reporter import _raw_url
+
+        self.assertIn("/.hidden/x.list", _raw_url("./.hidden/x.list"))
 
 
 if __name__ == "__main__":

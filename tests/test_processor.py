@@ -65,16 +65,11 @@ class TestFilter(unittest.TestCase):
         self.assertEqual(result, [("DOMAIN-SUFFIX", "good.a.com")])
 
     def test_include_keyword_keeps_only_matches(self):
-        # 注意：关键词是拿"类型,值"去匹配的，连类型名一起算。
-        # 所以像 "ai" 这种短词会命中 "domain"，测试里用不易撞车的词。
+        # 关键词只匹配"值"，不碰类型名，所以 "keep" 这种词不会误命中类型。
         raw = ["DOMAIN-SUFFIX,keep.example.com", "DOMAIN-SUFFIX,cdn.example.com"]
         cfg = make_cfg(include_keywords=["keep"])
         result, _ = process_rules(cfg, raw)
         self.assertEqual(result, [("DOMAIN-SUFFIX", "keep.example.com")])
-
-    def test_strict_ss_placeholder(self):
-        """占位用例：确保上面的过滤用例真的有断言。"""
-        self.assertTrue(True)
 
 
 class TestExtraRules(unittest.TestCase):
@@ -185,6 +180,30 @@ class TestEmptyResult(unittest.TestCase):
 
         self.assertEqual(result, [])
         self.assertEqual(stats["source"], 0)
+
+
+class TestFilterOrder(unittest.TestCase):
+    """VIP 规则与过滤的先后关系：这是设计，不是遗漏。"""
+
+    def test_extra_rule_is_not_removed_by_ignored_rules(self):
+        """ignored_rules 只过滤上游来的规则；手动追加的 VIP 始终保留。"""
+        cfg = make_cfg(
+            ignored_rules=["DOMAIN-SUFFIX,manual.com"],
+            extra_rules=["DOMAIN-SUFFIX,manual.com"],
+        )
+        result, _ = process_rules(cfg, ["DOMAIN-SUFFIX,upstream.com"])
+
+        # VIP 即使同时在黑名单里也保留，且排在最前面
+        self.assertEqual(result[0], ("DOMAIN-SUFFIX", "manual.com"))
+
+    def test_exclude_keyword_only_matches_value(self):
+        """关键词只匹配值：exclude "ip" 不能把整个 IP 类型误杀。"""
+        cfg = make_cfg(exclude_keywords=["ip"])
+        result, _ = process_rules(
+            cfg, ["IP-CIDR,10.0.0.0/8", "DOMAIN-SUFFIX,ip.example.com"]
+        )
+
+        self.assertEqual(result, [("IP-CIDR", "10.0.0.0/8")])
 
 
 if __name__ == "__main__":

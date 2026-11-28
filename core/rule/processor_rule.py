@@ -61,6 +61,10 @@ Rule = namedtuple("Rule", "type value")
 # --- 配置层：标准化定义 (Global Configuration) ---
 
 # 内部标准类型白名单：只有属于或映射到此集合的规则才被视为有效
+# 内部标准类型白名单：只有属于或映射到此集合的规则才被视为有效。
+# 注意：这里只收"至少有一个已启用客户端能输出"的类型。
+# PROCESS-NAME 虽然 Loon/Clash 支持，但 QX 的映射表里没有它，
+# 放进来只会变成"解析成功、翻译时被静默丢弃"，统计口径对不上，所以先不收。
 SUPPORTED_TYPES = {
     "DOMAIN",
     "DOMAIN-SUFFIX",
@@ -70,7 +74,6 @@ SUPPORTED_TYPES = {
     "IP-CIDR6",
     "IP-ASN",
     "GEOIP",
-    "PROCESS-NAME",
     "USER-AGENT",
 }
 
@@ -537,12 +540,22 @@ def process_rules(cfg: dict, raw_rules: list[str]) -> tuple[list[Rule], dict]:
                 continue
 
             # 过滤检查
+            #
+            # 只作用于"从源下载来的规则"。extra_rules（VIP）是手动追加的，
+            # 加载时就单独放在 vip_set 里、最终置顶输出，不经过这里——
+            # 这是设计，不是遗漏：ignored_rules 的语义是"把上游来的这条删掉"，
+            # 而 extra_rules 的语义是"我明确要它"。
+            #
+            # VIP 重复检查放在最前面（见上面的优先级检查），所以同一条规则
+            # 即使既在 extra_rules 又在下载结果里，也只会保留 VIP 那一份。
             is_filtered = False
             if rule in ignored_set:
                 is_filtered = True
             else:
-                # 关键词匹配的对象是"类型,值"，与改造前的整行一致
-                haystack = f"{rule.type},{rule.value}".lower()
+                # 关键词只匹配"值"，不匹配类型名。
+                # 否则 exclude_keywords: ["ip"] 会把整个 IP-CIDR/IP-ASN 类型全排除，
+                # 那不是使用者想要的。
+                haystack = rule.value.lower()
 
                 hit_exclude = any(kw in haystack for kw in exclude_keywords)
                 hit_include = any(kw in haystack for kw in include_keywords)

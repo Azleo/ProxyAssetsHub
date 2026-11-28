@@ -30,7 +30,9 @@ def _raw_url(path: str) -> str:
     repo = PROJECT_REPO.replace(
         "https://github.com/", "https://raw.githubusercontent.com/"
     )
-    clean = _to_posix(path).lstrip("./")
+    # removeprefix 只剥一个 "./" 前缀；lstrip("./") 会按字符集剥离，
+    # 把 ".hidden/x" 这种以点开头的目录名也削掉
+    clean = _to_posix(path).removeprefix("./")
     return f"{repo}/{PROJECT_BRANCH}/{clean}"
 
 
@@ -55,11 +57,16 @@ def _sub_dir(path: str, client_dir: str) -> str:
 
     例如 rule/QuantumultX/AI/OpenAI.list → "AI"
          rule/QuantumultX/Direct.list     → ""（根目录）
+
+    路径里找不到 "/<客户端目录>/" 标记时返回空串（按根目录处理）：
+    用错误的下标去切会切出乱七八糟的分组，不如稳妥地归到根目录。
     """
     path = _to_posix(path)
     marker = f"/{client_dir}/"
     index = path.find(marker)
-    rel = path[index + len(marker):] if index >= 0 else path
+    if index < 0:
+        return ""
+    rel = path[index + len(marker):]
     return os.path.dirname(rel)
 
 
@@ -94,16 +101,18 @@ def build_readme(client_dir: str, artifacts: list, run_time: str, ok: int, total
         "",
     ]
 
-    # 按"所在子文件夹"分组，让读者一眼看出哪些规则属于同一类；
-    # 分组顺序沿用传入顺序（调用方已经按 GitHub 文件列表排好）
-    groups = []
+    # 按"所在子文件夹"分组。用字典而不是"只合并相邻项"：
+    # 后者依赖调用方先把同一组的排在一起，一旦顺序变了就会出现重复标题。
+    groups = {}
     for item in artifacts:
         sub_dir = _sub_dir(item["files"][0], client_dir) if item["files"] else ""
-        if not groups or groups[-1][0] != sub_dir:
-            groups.append((sub_dir, []))
-        groups[-1][1].append(item)
+        groups.setdefault(sub_dir, []).append(item)
 
-    for index, (sub_dir, items) in enumerate(groups):
+    # 输出顺序与 GitHub 文件列表一致：子目录按字母序在前，根目录最后
+    ordered = sorted(groups, key=lambda name: (name == "", name))
+
+    for index, sub_dir in enumerate(ordered):
+        items = groups[sub_dir]
         # 分类标题统一用文件夹图标。
         # "根目录"指的是客户端目录本身（例如 rule/QuantumultX/），它也是一个文件夹，
         # 所以不用换成文档类图标，只用名字区分即可。
@@ -132,7 +141,7 @@ def build_readme(client_dir: str, artifacts: list, run_time: str, ok: int, total
             lines.append("")
 
         # 分类之间加一条分隔线，视觉上更清楚
-        if index != len(groups) - 1:
+        if index != len(ordered) - 1:
             lines.append("---")
             lines.append("")
 
@@ -146,11 +155,31 @@ def build_readme(client_dir: str, artifacts: list, run_time: str, ok: int, total
     return "\n".join(lines)
 
 
-def write_client_readmes(project_root, artifacts, run_time, ok, total) -> list:
+def _client_stats(records: list, category: str, client_dir: str) -> tuple[int, int]:
+    """
+    统计"某个阶段 + 某个客户端"下的规则集成功数。
+
+    README 是写在各客户端目录里的，所以只数"这个客户端确实要输出"的任务。
+    用全局数字会让每个 README 都显示与本客户端无关的统计，
+    还会把没配这个格式的任务也算进分母。
+    """
+    fmt = client_dir.lower()
+    related = [
+        r
+        for r in records
+        if r.get("category") == category
+        and fmt in (r.get("requested_formats") or [])
+    ]
+    ok = sum(1 for r in related if r["state"] == "成功")
+    return ok, len(related)
+
+
+def write_client_readmes(project_root, artifacts, run_time, records) -> list:
     """
     按客户端目录写出 README.md，返回写出的文件路径列表。
 
     artifacts 每项：{client_dir, collection, rules, updated, files}
+    records 每项：{category, state, requested_formats}
     """
     # 先把同一个规则集的多个文件合并成一条记录
     # （Clash 一个规则集会输出 Domain/IP/Classical 三个文件）
@@ -200,6 +229,7 @@ def write_client_readmes(project_root, artifacts, run_time, ok, total) -> list:
 
     written = []
     for (category, client_dir), items in grouped.items():
+        ok, total = _client_stats(records, category, client_dir)
         content = build_readme(client_dir, items, run_time, ok, total)
 
         directory = os.path.join(project_root, category, client_dir)
