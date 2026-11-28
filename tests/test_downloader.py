@@ -17,12 +17,14 @@ import requests
 from core import downloader
 
 
-def make_response(body: bytes = b"", status: int = 200, encoding: str | None = "utf-8"):
+def make_response(body: bytes = b"", status: int = 200, encoding: str | None = "utf-8",
+                  headers: dict | None = None):
     """造一个 requests 响应的替身。"""
     resp = Mock()
     resp.content = body
     resp.status_code = status
     resp.encoding = encoding
+    resp.headers = headers or {}
     resp.raise_for_status = Mock()
     return resp
 
@@ -176,6 +178,53 @@ class TestDecode(unittest.TestCase):
         resp = make_response("中文".encode("gb18030"), encoding="gb18030")
         self.assertEqual(downloader._decode(resp), "中文")
 
+class TestHtmlResponse(unittest.TestCase):
+    """状态码 200 但返回网页时，要按下载失败处理，不能当规则解析。"""
+
+    @patch("core.downloader.time.sleep")
+    @patch("core.downloader.requests.get")
+    def test_html_content_type_is_rejected(self, mock_get, mock_sleep):
+        mock_get.return_value = make_response(
+            b"<!DOCTYPE html><html><body>blocked</body></html>",
+            headers={"Content-Type": "text/html; charset=utf-8"},
+        )
+
+        lines, error = downloader._download_single_url("https://x/1.list")
+
+        self.assertIsNone(lines)
+        self.assertIn("网页", error)
+        self.assertEqual(mock_get.call_count, 1, "拿到网页不重试：内容不会自己变回来")
+
+    @patch("core.downloader.requests.get")
+    def test_xhtml_is_rejected(self, mock_get):
+        mock_get.return_value = make_response(
+            b"<html xmlns='http://www.w3.org/1999/xhtml'></html>",
+            headers={"Content-Type": "application/xhtml+xml"},
+        )
+
+        lines, _ = downloader._download_single_url("https://x/1.list")
+
+        self.assertIsNone(lines)
+
+    @patch("core.downloader.requests.get")
+    def test_html_body_without_content_type_is_rejected(self, mock_get):
+        """有些托管不给 Content-Type，靠正文开头也能认出来。"""
+        mock_get.return_value = make_response(b"  <!DOCTYPE html>\n<html>...")
+
+        lines, _ = downloader._download_single_url("https://x/1.list")
+
+        self.assertIsNone(lines)
+
+    @patch("core.downloader.requests.get")
+    def test_plain_text_still_works(self, mock_get):
+        mock_get.return_value = make_response(
+            b"DOMAIN,a.com\n", headers={"Content-Type": "text/plain; charset=utf-8"}
+        )
+
+        lines, error = downloader._download_single_url("https://x/1.list")
+
+        self.assertEqual(lines, ["DOMAIN,a.com"])
+        self.assertIsNone(error)
 
 if __name__ == "__main__":
     unittest.main()

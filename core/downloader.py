@@ -80,6 +80,27 @@ def _decode(resp) -> str:
     return body.decode("utf-8", errors="replace")
 
 
+# 上游返回网页而不是规则文件时（Cloudflare 拦截页、托管平台的错误页等），
+# HTTP 状态码可能仍是 200。这类内容按规则解析只会得到一堆垃圾行，
+# 甚至可能混出几条像域名的文本，所以提前识别、按下载失败处理。
+HTML_CONTENT_TYPES = ("text/html", "application/xhtml+xml")
+
+# 判断"开头像不像 HTML"时最多看多少个字节
+HTML_SNIFF_BYTES = 512
+
+
+def _looks_like_html(resp) -> bool:
+    """判断响应体是网页，而不是规则文本。"""
+    headers = getattr(resp, "headers", None) or {}
+    content_type = str(headers.get("Content-Type") or "").lower()
+    if any(marker in content_type for marker in HTML_CONTENT_TYPES):
+        return True
+
+    # 有些静态托管不给 Content-Type，退一步看正文开头
+    head = resp.content[:HTML_SNIFF_BYTES].lstrip().lower()
+    return head.startswith((b"<!doctype", b"<html"))
+
+
 def _try_once(url: str) -> tuple[list[str] | None, str | None, bool]:
     """
     下载一次，返回 (行列表, 错误信息, 是否值得重试)。
@@ -87,10 +108,13 @@ def _try_once(url: str) -> tuple[list[str] | None, str | None, bool]:
     区分"值得重试"和"不值得"是重试有意义的前提：
     超时、连不上、服务端 5xx、被限流都可能是暂时的；
     而 404/403 说明资源本身不在了，再试多少次都一样。
+    拿到网页也一样——内容不会自己变回规则文件，重试没有意义。
     """
     try:
         resp = requests.get(url, headers=DEFAULT_REQUEST_HEADERS, timeout=15)
         resp.raise_for_status()
+        if _looks_like_html(resp):
+            return None, "上游返回了网页，不是规则文件", False
         return _decode(resp).splitlines(), None, False
 
     except requests.exceptions.HTTPError as e:
