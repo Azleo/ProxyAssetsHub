@@ -137,10 +137,17 @@ def _t(name: str, **kwargs) -> str:
     第一个参数故意叫 name 而不是 key：模板参数里也可能出现名为 key 的值
     （例如"不支持的字段：{key}"），形参同名会直接冲突。
 
+    填充失败时返回未填充的模板，而不是抛异常：日志模块自身崩掉会把
+    真正的问题连同问题清单一起吞掉，比少填几个参数严重得多。
+
     将来要做多语言，只需要把这里改成"按当前语言从对应字典取"，
     调用方一律不用动。
     """
-    return TEXT.get(name, name).format(**kwargs)
+    template = TEXT.get(name, name)
+    try:
+        return template.format(**kwargs)
+    except (KeyError, IndexError, ValueError):
+        return template
 
 
 # ======================================================================

@@ -384,6 +384,31 @@ class TestSourceAndHeaderTypes(LoaderTestBase):
         self.assertEqual(configs, [])
         self.assertTrue(any(p["code"] == "CUSTOM_HEADER_NOT_DICT" for p in problems))
 
+class TestNullOptionalFields(LoaderTestBase):
+    """只留键不留值（YAML null）应按"没写"处理，不能把整个配置崩掉。"""
+
+    def test_null_formats_is_treated_as_empty(self):
+        """删光 formats 列表项会留下 `formats:`（null），不能抛 TypeError。"""
+        self.write("a.yaml", "name: 'X'\nformats:\nsources:\n  - 'https://x/1'\n")
+
+        configs, problems, _ = self.load()
+
+        self.assertEqual(len(configs), 1)
+        self.assertEqual(configs[0]["formats_data"], {})
+        self.assertFalse(any(p["level"] == "error" for p in problems))
+
+    def test_null_custom_headers_is_treated_as_empty(self):
+        self.write(
+            "a.yaml",
+            "name: 'X'\nformats: ['quantumultx']\ncustom_headers:\n"
+            "sources:\n  - 'https://x/1'\n",
+        )
+
+        configs, problems, _ = self.load()
+
+        self.assertEqual(len(configs), 1)
+        self.assertEqual(configs[0]["custom_headers"], {})
+        self.assertFalse(any(p["level"] == "error" for p in problems))
 
 class TestMissingDir(LoaderTestBase):
     """阶段目录不存在时返回空列表 + 一条 debug 问题，不崩溃。"""

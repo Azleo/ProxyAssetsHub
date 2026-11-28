@@ -172,11 +172,13 @@ def _preprocess_config(cfg: dict, problems: list) -> dict | None:
         cfg["policy"] = cfg["collection"]
 
     # 4. 输出格式名统一小写（配置里可能写成 QuAnTuMuLtX）
-    cfg["formats"] = [fmt.lower() for fmt in cfg.get("formats", [])]
+    #    `or []` 是关键：配置里把列表项删光会留下 `formats:`（YAML null），
+    #    只写 `.get("formats", [])` 拿到的是 None，遍历会直接崩。
+    cfg["formats"] = [fmt.lower() for fmt in (cfg.get("formats") or [])]
 
     # 5. 自定义头部里的格式名也统一小写
     standardized_headers = {}
-    for fmt, headers in cfg.get("custom_headers", {}).items():
+    for fmt, headers in (cfg.get("custom_headers") or {}).items():
         standardized_headers[fmt.lower()] = headers
     cfg["custom_headers"] = standardized_headers
 

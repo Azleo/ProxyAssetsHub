@@ -466,6 +466,18 @@ class TestFitUrl(unittest.TestCase):
         self.assertTrue(out.endswith("…"))
         self.assertLessEqual(_width(out), 60)
 
+class TestTextFallback(unittest.TestCase):
+    """文案填充失败时不能抛异常：日志模块自己崩掉会吞掉真正的问题。"""
+
+    def test_missing_argument_returns_template(self):
+        from core.logger import TEXT, _t
+
+        self.assertEqual(_t("RUN_START"), TEXT["RUN_START"])
+
+    def test_unknown_key_returns_key(self):
+        from core.logger import _t
+
+        self.assertEqual(_t("NO_SUCH_KEY"), "NO_SUCH_KEY")
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,13 @@
 # 定义输出文件相关的基本信息，供 Writer 模块使用。
 # ----------------------------------------------------------------------
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from core.rule.processor_rule import Rule
+
 # 必需常量：输出规则存放的子目录名称
 DIR_NAME = "Clash"
 # 必需常量：文件中使用的注释符号
@@ -41,7 +48,7 @@ def _bucket_of(rule_type: str) -> str:
 
 
 def format_rules(
-    rules: list[tuple[str, str]],
+    rules: list[Rule],
     collection: str,
     policy: str = "Default",
     header_lines: list[str] | None = None,

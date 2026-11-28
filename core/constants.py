@@ -74,7 +74,8 @@ RULE_TYPE_PRIORITY = {
     "HOST-KEYWORD": 4,
     # --- User-Agent 匹配规则 ---
     # 根据发起请求的应用程序或浏览器类型进行匹配。
-    "PROCESS-NAME": 5,
+    # 注意：PROCESS-NAME 不在内部白名单里（没有已启用客户端能输出），
+    # 所以这里也不给它排优先级。
     "USER-AGENT": 5,
     # --- IP 地址类规则 ---
     # IP-CIDR：基于 IPv4 地址段进行匹配。
