@@ -1,13 +1,13 @@
 # NAME: Direct规则集
 # AUTHOR: Azleo
 # REPO: https://github.com/Azleo/ProxyAssetsHub
-# UPDATED: UTC+8 2026-11-28 23:07:12
+# UPDATED: UTC+8 2026-11-29 09:43:59
 # HOST: 58
-# HOST-SUFFIX: 1482
+# HOST-SUFFIX: 1483
 # HOST-KEYWORD: 39
 # USER-AGENT: 1
 # IP-CIDR: 10
-# TOTAL: 1590
+# TOTAL: 1591
 HOST,ad.10010.com,Direct
 HOST,ad.12306.cn,Direct
 HOST,ain.bgm.tv,Direct
@@ -727,6 +727,7 @@ HOST-SUFFIX,hwjianmo.com,Direct
 HOST-SUFFIX,hwwlyz.com,Direct
 HOST-SUFFIX,hwzuku.com,Direct
 HOST-SUFFIX,hybiome.com,Direct
+HOST-SUFFIX,hzhuanen.top,Direct
 HOST-SUFFIX,hzlawyer.net,Direct
 HOST-SUFFIX,hzqsn.com,Direct
 HOST-SUFFIX,hzssjp.com,Direct
