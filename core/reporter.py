@@ -9,7 +9,7 @@
 # 为什么按客户端分目录写：用户是"先选软件、再找规则"，
 # 所以从 rule/QuantumultX/ 点进去就应该看到这一份说明。
 #
-# 内容每天都会变（因为写了"最近一次运行"），所以每天至少会有一条提交，
+# 内容每天都会变（因为写了更新时间），所以每天至少会有一条提交，
 # 这就充当了"心跳"——即使规则没有任何变化，也能看出程序跑过。
 # ======================================================================
 
@@ -92,10 +92,14 @@ def build_readme(client_dir: str, artifacts: list, run_time: str, ok: int, total
     lines = [
         f"# {title} 规则",
         "",
-        "本文件由程序自动生成，每次运行会更新。",
+        "---",
         "",
-        f"- 最近一次运行：{run_time}（{ok}/{total} 个规则集成功）",
-        f"- 仓库地址：{PROJECT_REPO}",
+        "本文件由程序自动生成，每次运行自动更新。",
+        f"- 更新时间：{run_time}",
+        "",
+        "最后变更时间：规则集最后一次发生 **实质变化** 的时间。",
+        "",
+        "---",
         "",
         "## 规则清单",
         "",
@@ -126,7 +130,7 @@ def build_readme(client_dir: str, artifacts: list, run_time: str, ok: int, total
 
             lines.append(f"#### {item['collection']}")
             lines.append("")
-            lines.append(f"条数：{item['rules']:,} ｜ 最后变更：{updated}")
+            lines.append(f"条数：{item['rules']:,} ｜ 最后变更时间：{updated}")
             lines.append("")
 
             if len(files) == 1:
@@ -145,13 +149,6 @@ def build_readme(client_dir: str, artifacts: list, run_time: str, ok: int, total
             lines.append("---")
             lines.append("")
 
-    lines += [
-        "## 说明",
-        "",
-        "「最后变更」是这个规则集最后一次真正发生变化的时间。",
-        "内容没变时程序不会重写文件，所以这个时间不会每天前进。",
-        "",
-    ]
     return "\n".join(lines)
 
 

@@ -3,7 +3,7 @@
 # 测试对象：core/reporter.py
 #
 # 这个模块负责在每个客户端目录下写 README.md：
-# 每个规则集一段，条数/最后变更一行，订阅地址单独一行（方便复制）。
+# 每个规则集一段，条数/最后变更时间一行，订阅地址单独一行（方便复制）。
 #
 # 运行方式（在项目根目录）：
 #   python -m unittest discover -s tests -v
@@ -68,14 +68,13 @@ class TestSingleFile(unittest.TestCase):
         self.assertIn("# Quantumult X 规则", self.md)
 
     def test_run_time(self):
-        self.assertIn("最近一次运行：2026-11-27 07:30:12", self.md)
-        self.assertIn("12/12", self.md)
+        self.assertIn("- 更新时间：2026-11-27 07:30:12", self.md)
 
     def test_collection_section(self):
         self.assertIn("#### Advertising", self.md)
 
     def test_stats_on_its_own_line(self):
-        self.assertIn("条数：1,234 ｜ 最后变更：2026-11-26 05:12:33", self.md)
+        self.assertIn("条数：1,234 ｜ 最后变更时间：2026-11-26 05:12:33", self.md)
 
     def test_address_on_its_own_line(self):
         self.assertIn("订阅地址：https://raw.githubusercontent.com/", self.md)
@@ -184,7 +183,7 @@ class TestMissingUpdated(unittest.TestCase):
         md = build_readme(
             "QuantumultX", [artifact(updated=None)], "2026-11-27 07:30:12", 1, 1
         )
-        self.assertIn("最后变更：未知", md)
+        self.assertIn("最后变更时间：未知", md)
         self.assertNotIn("None", md)
 
 
@@ -194,7 +193,7 @@ class TestMultiFileMerge(unittest.TestCase):
 
     合成时有两件事需要决定：
         条数   —— 三个文件相加
-        最后变更 —— 取三个文件里最晚的那个时间
+        最后变更时间 —— 取三个文件里最晚的那个时间
     这里锁住这两个决定，因为它们是"凭直觉选的"，改错了不容易发现。
     """
 
@@ -229,7 +228,7 @@ class TestMultiFileMerge(unittest.TestCase):
             text = pathlib.Path(written[0]).read_text(encoding="utf-8")
 
         self.assertIn("条数：15", text, "三个文件的条数要相加")
-        self.assertIn("2026-11-25 12:00:00", text, "最后变更取最晚的那个")
+        self.assertIn("2026-11-25 12:00:00", text, "最后变更时间取最晚的那个")
 
 
 class TestNoArtifacts(unittest.TestCase):

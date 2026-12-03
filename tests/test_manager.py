@@ -578,7 +578,7 @@ class TestEndToEndSuccess(unittest.TestCase):
         with open(readme_path, encoding="utf-8") as f:
             readme = f.read()
         self.assertIn("Demo", readme)
-        self.assertIn("1/1", readme, "成功数要按客户端统计")
+        self.assertIn("- 更新时间：", readme, "README 要写更新时间")
         self.assertIn("rule/QuantumultX/Demo.list", readme)
 
 if __name__ == "__main__":
