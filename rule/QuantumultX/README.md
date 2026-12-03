@@ -21,6 +21,37 @@
 
 订阅地址：https://raw.githubusercontent.com/Azleo/ProxyAssetsHub/main/rule/QuantumultX/Block/AdvertisingLite.list
 
+<<<<<<< HEAD
+=======
+#### Hijacking
+
+条数：228 ｜ 最后变更：2026-11-27 00:53:49
+
+订阅地址：https://raw.githubusercontent.com/Azleo/ProxyAssetsHub/main/rule/QuantumultX/Block/Hijacking.list
+
+#### Privacy
+
+条数：39,936 ｜ 最后变更：2026-11-28 00:56:11
+
+订阅地址：https://raw.githubusercontent.com/Azleo/ProxyAssetsHub/main/rule/QuantumultX/Block/Privacy.list
+
+---
+
+### 📁 根目录
+
+#### ChinaASN
+
+条数：1,009 ｜ 最后变更：2026-11-27 00:53:46
+
+订阅地址：https://raw.githubusercontent.com/Azleo/ProxyAssetsHub/main/rule/QuantumultX/ChinaASN.list
+
+#### Direct
+
+条数：1,901 ｜ 最后变更：2026-12-03 00:29:41
+
+订阅地址：https://raw.githubusercontent.com/Azleo/ProxyAssetsHub/main/rule/QuantumultX/Direct.list
+
+>>>>>>> 6d31822450aee1ad18c92fde6174a6330f6ce1b4
 ## 说明
 
 「最后变更」是这个规则集最后一次真正发生变化的时间。
