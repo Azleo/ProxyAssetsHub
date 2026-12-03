@@ -28,8 +28,22 @@ name: 'AdvertisingLite规则集'
 # -------------------- 【上游来源】 --------------------
 # sources: 包含原始数据的 URL 列表。
 sources:
-  - 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/QuantumultX/AdvertisingLite/AdvertisingLite.list'
-  - 'https://raw.githubusercontent.com/ConnersHua/RuleGo/refs/heads/master/Surge/Ruleset/Extra/Reject/Advertising.list'
+
+  # Johnshall/Shadowrocket-ADBlock-Rules-Forever
+  # https://github.com/Johnshall/Shadowrocket-ADBlock-Rules-Forever
+  - 'https://raw.githubusercontent.com/Johnshall/Shadowrocket-ADBlock-Rules-Forever/release/sr_ad_only.conf'
+
+  # 217heidai/adblockfilters（Lite 版）
+  # https://github.com/217heidai/adblockfilters
+  - 'https://raw.githubusercontent.com/217heidai/adblockfilters/dist/adblockqxlite.conf'
+
+  # TG-Twilight/AWAvenue-Ads-Rule
+  # https://github.com/TG-Twilight/AWAvenue-Ads-Rule
+  # - 'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-QuantumultX.list'
+
+  # afwfv/DD-AD
+  # https://github.com/afwfv/DD-AD
+  # - 'https://raw.githubusercontent.com/afwfv/DD-AD/refs/heads/release/clash.yaml'
 
 # -------------------- 【过滤与定制】 --------------------
 # filters: 包含所有用于定制规则集的自定义配置。

@@ -28,7 +28,22 @@ name: 'Advertising规则集'
 # -------------------- 【上游来源】 --------------------
 # sources: 包含原始数据的 URL 列表。
 sources:
-  - 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/QuantumultX/Advertising/Advertising.list'
+
+  # 217heidai/adblockfilters
+  # https://github.com/217heidai/adblockfilters
+  - 'https://raw.githubusercontent.com/217heidai/adblockfilters/dist/adblockqx.conf'
+
+  # GMOogway/shadowrocket-rules
+  # https://github.com/GMOogway/shadowrocket-rules
+  - 'https://raw.githubusercontent.com/GMOogway/shadowrocket-rules/master/sr_reject_list.module'
+
+  # privacy-protection-tools/anti-AD
+  # https://github.com/privacy-protection-tools/anti-AD
+  # - 'https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/refs/heads/master/anti-ad-quanx.txt'
+
+  # SukkaW/Surge
+  # https://github.com/SukkaW/Surge
+  # - 'https://ruleset.skk.moe/Clash/domainset/reject.txt'
 
 # -------------------- 【过滤与定制】 --------------------
 # filters: 包含所有用于定制规则集的自定义配置。
@@ -70,8 +85,8 @@ filters:
 # 每一行为一条独立头部信息。
 custom_headers:
   quantumultx:
-    header_lines:
-      - '已包含子规则：AdvertisingLite、Hijacking、Privacy'
+    header_lines: []
+      # - '已包含子规则：AdvertisingLite、Hijacking、Privacy'
   clash:
     header_lines: []
       # - 'info3'
