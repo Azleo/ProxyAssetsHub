@@ -26,8 +26,16 @@ class TestRealConfigs(unittest.TestCase):
 
         errors = [p for p in problems if p["level"] == "error"]
         self.assertEqual(errors, [], f"真实配置加载出现错误：{errors}")
-        # 新增/删除配置时同步更新这个数字，否则说明有人改漏了
-        self.assertEqual(len(configs), 12)
+
+        # 配置数量经常变（测试阶段只留 1~2 个），所以和磁盘上的文件数比对，
+        # 不写死数字：每个 .yaml 要么加载成功，要么被显式 disabled。
+        yaml_files = list((ROOT / "configs" / "rule").rglob("*.yaml"))
+        disabled = [p for p in problems if p["code"] == "CONFIG_DISABLED"]
+        self.assertEqual(
+            len(configs) + len(disabled),
+            len(yaml_files),
+            "configs/rule 下的每个 .yaml 都应该被加载或被显式禁用",
+        )
 
     def test_all_configs_request_quantumultx(self):
         configs, _ = load_all_configs("rule", str(ROOT))
