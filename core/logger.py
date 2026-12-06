@@ -66,6 +66,7 @@ TEXT = {
     "PROBLEM_HEAD": "发现 {n} 个问题：",
     "PROBLEM_ITEM": "  {i}. {scope} · {text}",
     "ALL_OK": "全部正常",
+    "STALE_ARTIFACTS_HEAD": "提示：发现 {n} 个未配置的旧产物（对应配置已移除，可手动删除）",
     # --- 配置相关（loader 使用） ---
     "CONFIG_EMPTY": "配置为空",
     "CONFIG_NOT_DICT": "配置格式错误：根节点应该是字典",
@@ -531,6 +532,21 @@ class Logger:
     def msg(cls, name: str, **kwargs) -> str:
         """按文案字典取一条中文文案（供其他模块组装复合句子用）。"""
         return _t(name, **kwargs)
+
+    @classmethod
+    def stale_artifacts(cls, paths: list[str]):
+        """
+        提示存在对应配置已移除或禁用的旧产物。
+
+        只是提醒：不删文件、不计入问题清单、不影响退出码。
+        CI 里也不打成注解——它不是本次运行的问题，只是留给人处理的历史文件。
+        """
+        if not paths:
+            return
+        cls._emit("")
+        cls._emit(MARK_WARN + " " + _t("STALE_ARTIFACTS_HEAD", n=len(paths)))
+        for path in paths:
+            cls._emit(f"   {path}")
 
     @classmethod
     def no_output_format(cls, scope: str):

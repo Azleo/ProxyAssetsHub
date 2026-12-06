@@ -43,6 +43,25 @@ PIPELINE_HANDLERS = {
 # 执行顺序。目前只有 rule 有配置，rewrite 是留好的位置。
 EXECUTION_ORDER = ["rule", "rewrite"]
 
+# 产物头部记录规则集名称的行。残留检测靠它把"文件"和"配置"对上。
+_ARTIFACT_NAME_PREFIX = "# NAME:"
+
+
+def _read_artifact_name(path: str) -> str | None:
+    """读产物头部第一行的 NAME 值；读不到返回 None。"""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for _ in range(5):
+                line = f.readline()
+                if not line:
+                    break
+                text = line.strip()
+                if text.startswith(_ARTIFACT_NAME_PREFIX):
+                    return text[len(_ARTIFACT_NAME_PREFIX):].strip()
+    except OSError:
+        return None
+    return None
+
 
 class Manager:
     """
@@ -113,6 +132,12 @@ class Manager:
             records=self.records,
             duration=time.time() - started_at,
             end_time=time.strftime("%H:%M:%S"),
+        )
+
+        # 跑完再检查：配置被移走或禁用后，旧产物还留在目录里。
+        # 只提示、不自动删——删文件不可逆，交给用户决定。
+        self._warn_stale_artifacts(
+            {cfg.get("name") for _, configs in phases for cfg in configs}
         )
         return self.records
 
@@ -493,6 +518,34 @@ class Manager:
             )
         except OSError as error:  # 报告写不出来不该中断整个运行
             Logger.problem("error", f"状态文件写入失败：{error}")
+
+    # ==================================================================
+    # 收尾提示
+    # ==================================================================
+
+    def _warn_stale_artifacts(self, loaded_names):
+        """
+        提示"配置已移除或禁用、产物还留在目录里"的文件。
+
+        判断依据是产物头部的 NAME：读不到 NAME 的文件不参与判断，
+        避免把无法识别的文件误报成残留。只提示，不删除、不计入问题清单、
+        不影响退出码。
+        """
+        stale = []
+        for category in EXECUTION_ORDER:
+            root_dir = os.path.join(self.project_root, category)
+            for dirpath, dirnames, filenames in os.walk(root_dir):
+                dirnames.sort()
+                for filename in sorted(filenames):
+                    if filename == "README.md":
+                        continue
+                    path = os.path.join(dirpath, filename)
+                    name = _read_artifact_name(path)
+                    if name is not None and name not in loaded_names:
+                        stale.append(os.path.relpath(path, self.project_root))
+
+        if stale:
+            Logger.stale_artifacts(sorted(stale))
 
     # ==================================================================
     # 状态判定

@@ -581,5 +581,51 @@ class TestEndToEndSuccess(unittest.TestCase):
         self.assertIn("- 更新时间：", readme, "README 要写更新时间")
         self.assertIn("rule/QuantumultX/Demo.list", readme)
 
+class TestStaleArtifacts(unittest.TestCase):
+    """配置移除后留下的旧产物要提示，但不能误报、不能删除。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._old_cwd = os.getcwd()
+        os.chdir(self._tmp.name)
+        self.mgr = Manager(level=1, project_root=self._tmp.name)
+        self.out_dir = os.path.join(self._tmp.name, "rule", "QuantumultX")
+        os.makedirs(self.out_dir)
+
+    def tearDown(self):
+        os.chdir(self._old_cwd)
+        self._tmp.cleanup()
+
+    def write_artifact(self, name):
+        path = os.path.join(self.out_dir, f"{name}.list")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(f"# NAME: {name}\nDOMAIN,a.com,Test\n")
+        return path
+
+    def collect(self, loaded_names):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.mgr._warn_stale_artifacts(loaded_names)
+        return buf.getvalue()
+
+    def test_removed_config_is_reported(self):
+        path = self.write_artifact("旧规则集")
+        self.assertTrue(os.path.exists(path), "提示不能顺手删掉文件")
+        output = self.collect({"当前规则集"})
+        self.assertIn("旧规则集.list", output)
+        self.assertIn("1 个未配置的旧产物", output)
+
+    def test_configured_artifact_is_not_reported(self):
+        self.write_artifact("当前规则集")
+        self.assertEqual(self.collect({"当前规则集"}), "")
+
+    def test_readme_and_headerless_files_are_ignored(self):
+        with open(os.path.join(self.out_dir, "README.md"), "w", encoding="utf-8") as f:
+            f.write("# README\n")
+        with open(os.path.join(self.out_dir, "unknown.list"), "w", encoding="utf-8") as f:
+            f.write("DOMAIN,a.com\n")
+        self.assertEqual(self.collect({"当前规则集"}), "")
+
+
 if __name__ == "__main__":
     unittest.main()
