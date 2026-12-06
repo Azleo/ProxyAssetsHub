@@ -626,6 +626,14 @@ class TestStaleArtifacts(unittest.TestCase):
             f.write("DOMAIN,a.com\n")
         self.assertEqual(self.collect({"当前规则集"}), "")
 
+    def test_undecodable_and_hidden_files_are_ignored(self):
+        """二进制或隐藏文件（如 .DS_Store）读不懂时只跳过，不能让整次运行崩掉。"""
+        with open(os.path.join(self.out_dir, "binary.list"), "wb") as f:
+            f.write(b"\x80\x81\x82")
+        with open(os.path.join(self.out_dir, ".DS_Store"), "wb") as f:
+            f.write(b"\x80\x81")
+        self.assertEqual(self.collect({"当前规则集"}), "")
+
 
 if __name__ == "__main__":
     unittest.main()

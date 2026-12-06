@@ -58,7 +58,7 @@ def _read_artifact_name(path: str) -> str | None:
                 text = line.strip()
                 if text.startswith(_ARTIFACT_NAME_PREFIX):
                     return text[len(_ARTIFACT_NAME_PREFIX):].strip()
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         return None
     return None
 
@@ -537,7 +537,7 @@ class Manager:
             for dirpath, dirnames, filenames in os.walk(root_dir):
                 dirnames.sort()
                 for filename in sorted(filenames):
-                    if filename == "README.md":
+                    if filename == "README.md" or filename.startswith("."):
                         continue
                     path = os.path.join(dirpath, filename)
                     name = _read_artifact_name(path)
