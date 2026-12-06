@@ -101,6 +101,18 @@ TEXT = {
     "PROCESS_FAIL": "处理失败",
 }
 
+# 日志里展示给用户看的格式名。配置键是小写，展示时用软件本名。
+FORMAT_LABELS = {
+    "quantumultx": "Quantumult X",
+    "loon": "Loon",
+    "clash": "Clash",
+}
+
+
+def _format_label(fmt: str) -> str:
+    """把配置里的格式键换成软件本名，日志里读起来更自然。"""
+    return FORMAT_LABELS.get(fmt, fmt)
+
 
 # 下载失败时网址最多显示多少个字符（不含协议）。
 # 这个值只保证"错误原因不会被挤到下一行"——原因看漏比网址看不全更麻烦。
@@ -442,7 +454,7 @@ class Logger:
             cls._emit(
                 "[CONV]  "
                 + " ".join(
-                    f"{f['format']}={f['rules']}"
+                    f"{_format_label(f['format'])}={f['rules']}"
                     + (f"(drop {f['dropped']})" if f.get("dropped") else "")
                     for f in formats
                 )
@@ -450,7 +462,7 @@ class Logger:
             return
 
         items = " ｜ ".join(
-            _t("CONV_ITEM", format=f["format"], rules=f"{f['rules']:,}")
+            _t("CONV_ITEM", format=_format_label(f["format"]), rules=f"{f['rules']:,}")
             + (
                 _t("CONV_DROPPED", dropped=f"{f['dropped']:,}")
                 if f.get("dropped")
@@ -471,12 +483,13 @@ class Logger:
         if cls._ci:
             cls._emit(
                 "[WRITE] "
-                + " ".join(f"{f['format']}={f['files']}file" for f in formats)
+                + " ".join(f"{_format_label(f['format'])}={f['files']}file" for f in formats)
                 + f" {seconds:.1f}s"
             )
         else:
             items = " ｜ ".join(
-                _t("WRITE_ITEM", format=f["format"], files=f["files"]) for f in formats
+                _t("WRITE_ITEM", format=_format_label(f["format"]), files=f["files"])
+                for f in formats
             )
             cls._emit(f"  \\- {_t('LABEL_WRITE')}  {items}      {seconds:.1f}s")
 

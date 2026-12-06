@@ -105,8 +105,8 @@ class TestTerminalMode(LoggerTestBase):
         self.assertIn("输入 100 → 输出 85", out)
         self.assertIn("类型不支持 2", out)
         self.assertIn("跳过 8", out)
-        self.assertIn("quantumultx: 85 条", out)
-        self.assertIn("quantumultx: 1 文件", out)
+        self.assertIn("Quantumult X: 85 条", out)
+        self.assertIn("Quantumult X: 1 文件", out)
         self.assertIn("阶段", out)
         self.assertIn(MARK_OK, out)
         self.assertIn(MARK_OK + " 全部正常", out)
@@ -424,8 +424,8 @@ class TestCiSummaries(LoggerTestBase):
 
         out = self.run_logger(lambda: Logger.convert_summary(formats))
 
-        self.assertIn("quantumultx=10", out)
-        self.assertIn("clash=8", out)
+        self.assertIn("Quantumult X=10", out)
+        self.assertIn("Clash=8", out)
         self.assertIn("drop 2", out, "有丢弃才显示括号，没有就不显示")
 
     def test_ci_download_summary_lists_failed_source(self):
