@@ -16,6 +16,7 @@ from contextlib import redirect_stdout
 from unittest.mock import patch
 
 import core.manager as manager_module
+from core.logger import Logger
 from core.manager import Manager
 
 
@@ -589,6 +590,8 @@ class TestStaleArtifacts(unittest.TestCase):
         self._old_cwd = os.getcwd()
         os.chdir(self._tmp.name)
         self.mgr = Manager(level=1, project_root=self._tmp.name)
+        # 本次运行有 quantumultx 任务；产物目录下的其他格式才会被判"停用"
+        self.mgr.records = [{"requested_formats": ["quantumultx"]}]
         self.out_dir = os.path.join(self._tmp.name, "rule", "QuantumultX")
         os.makedirs(self.out_dir)
 
@@ -619,6 +622,13 @@ class TestStaleArtifacts(unittest.TestCase):
         self.write_artifact("当前规则集")
         self.assertEqual(self.collect({"当前规则集"}), "")
 
+    def test_disabled_format_is_reported(self):
+        """格式被停用后，旧产物也要提示，不能只看 NAME。"""
+        self.write_artifact("当前规则集")
+        self.mgr.records = [{"requested_formats": ["loon"]}]
+        output = self.collect({"当前规则集"})
+        self.assertIn("当前规则集.list", output)
+
     def test_readme_and_headerless_files_are_ignored(self):
         with open(os.path.join(self.out_dir, "README.md"), "w", encoding="utf-8") as f:
             f.write("# README\n")
@@ -633,6 +643,36 @@ class TestStaleArtifacts(unittest.TestCase):
         with open(os.path.join(self.out_dir, ".DS_Store"), "wb") as f:
             f.write(b"\x80\x81")
         self.assertEqual(self.collect({"当前规则集"}), "")
+
+
+class TestWriteFailureReporting(unittest.TestCase):
+    """同一个失败只上报一次，且不能把缺翻译器误报成写入失败。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._old_cwd = os.getcwd()
+        os.chdir(self._tmp.name)
+        self.mgr = Manager(level=1, project_root=self._tmp.name)
+        Logger.init(1)
+
+    def tearDown(self):
+        os.chdir(self._old_cwd)
+        self._tmp.cleanup()
+
+    def test_missing_formatter_reported_once(self):
+        cfg = {
+            "name": "X",
+            "collection": "X",
+            "__sub_path__": "",
+            "formats_data": {"nosuchfmt": {}},
+        }
+        row = self.mgr._dispatch_write(cfg, ["DOMAIN,a.com"], "nosuchfmt", {}, "rule")
+        with redirect_stdout(io.StringIO()):
+            Logger.write_summary([{**row, "scope": "X"}], 0.0)
+
+        self.assertEqual(len(Logger._problems), 1, "同一个失败不应该报两次")
+        self.assertIn("没有对应翻译器", Logger._problems[0][1])
+        self.assertNotIn("写入失败", Logger._problems[0][1])
 
 
 if __name__ == "__main__":

@@ -15,6 +15,11 @@ on:
 
   # 手动触发：允许在 GitHub Actions 界面手动点击“Run workflow”按钮来运行
   workflow_dispatch:
+    inputs:
+      debug:
+        description: '输出详细调试信息（--debug）'
+        type: boolean
+        default: false
 
   # 当代码推送到 main 分支时触发（可选，如果不想每次代码更新都运行，可以删除）
   # push:
@@ -81,7 +86,7 @@ jobs:
       - name: Run ProxyAssetsHub
         id: run
         continue-on-error: true
-        run: python main.py
+        run: python main.py ${{ inputs.debug && '--debug' || '' }}
 
       # 步骤6: 提交并推送
       # 条件说明：

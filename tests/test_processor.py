@@ -146,6 +146,26 @@ class TestSkipAndDrop(unittest.TestCase):
         self.assertEqual(len(stats["drop_samples"]["unsupported"]), 3)
 
 
+class TestDomainWildcard(unittest.TestCase):
+    """* 只属于 DOMAIN-WILDCARD，其余域名类型出现 * 应判值不合法。"""
+
+    def test_suffix_with_star_is_invalid(self):
+        _, stats = process_rules(make_cfg(), ["DOMAIN-SUFFIX,*.example.com"])
+        self.assertEqual(stats["drop_detail"]["invalid"], 1)
+
+    def test_plain_domain_with_star_is_invalid(self):
+        _, stats = process_rules(make_cfg(), ["DOMAIN,foo*.com"])
+        self.assertEqual(stats["drop_detail"]["invalid"], 1)
+
+    def test_wildcard_without_star_is_invalid(self):
+        _, stats = process_rules(make_cfg(), ["DOMAIN-WILDCARD,example.com"])
+        self.assertEqual(stats["drop_detail"]["invalid"], 1)
+
+    def test_wildcard_with_star_is_valid(self):
+        result, _ = process_rules(make_cfg(), ["DOMAIN-WILDCARD,scontent-*.xx.fbcdn.net"])
+        self.assertEqual(result, [("DOMAIN-WILDCARD", "scontent-*.xx.fbcdn.net")])
+
+
 class TestStats(unittest.TestCase):
     """统计数字要能反映各阶段的数量（日志会展示它们）。"""
 

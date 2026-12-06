@@ -411,7 +411,7 @@ class TestNullOptionalFields(LoaderTestBase):
         self.assertFalse(any(p["level"] == "error" for p in problems))
 
 class TestMissingDir(LoaderTestBase):
-    """阶段目录不存在时返回空列表 + 一条 debug 问题，不崩溃。"""
+    """阶段目录不存在时返回空列表 + 一条 error 问题，不崩溃。"""
 
     def test_missing_rule_dir(self):
         (self.root / "configs" / "rule").rmdir()

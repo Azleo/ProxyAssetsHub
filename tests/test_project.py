@@ -37,11 +37,19 @@ class TestRealConfigs(unittest.TestCase):
             "configs/rule 下的每个 .yaml 都应该被加载或被显式禁用",
         )
 
-    def test_all_configs_request_quantumultx(self):
+    def test_all_configs_request_known_formats(self):
+        """配置里请求的每个格式都要有对应翻译器，否则任务只会产出半份。"""
+        from core.manager import AVAILABLE_FORMATTERS
+
         configs, _ = load_all_configs("rule", str(ROOT))
 
         for cfg in configs:
-            self.assertIn("quantumultx", cfg["formats_data"], cfg["collection"])
+            for fmt in cfg["formats_data"]:
+                self.assertIn(
+                    fmt,
+                    AVAILABLE_FORMATTERS["rule"],
+                    f"{cfg['collection']} 请求了没有实现的格式 {fmt}",
+                )
 
 
 class TestMainExitCode(unittest.TestCase):

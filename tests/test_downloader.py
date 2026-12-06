@@ -178,6 +178,11 @@ class TestDecode(unittest.TestCase):
         resp = make_response("中文".encode("gb18030"), encoding="gb18030")
         self.assertEqual(downloader._decode(resp), "中文")
 
+    def test_utf8_bom_is_stripped(self):
+        """带 BOM 的 UTF-8 源不能把 BOM 留在首行规则上。"""
+        resp = make_response(b"\xef\xbb\xbf" + "DOMAIN,a.com".encode(), encoding="utf-8")
+        self.assertEqual(downloader._decode(resp), "DOMAIN,a.com")
+
 class TestHtmlResponse(unittest.TestCase):
     """状态码 200 但返回网页时，要按下载失败处理，不能当规则解析。"""
 
@@ -210,6 +215,15 @@ class TestHtmlResponse(unittest.TestCase):
     def test_html_body_without_content_type_is_rejected(self, mock_get):
         """有些托管不给 Content-Type，靠正文开头也能认出来。"""
         mock_get.return_value = make_response(b"  <!DOCTYPE html>\n<html>...")
+
+        lines, _ = downloader._download_single_url("https://x/1.list")
+
+        self.assertIsNone(lines)
+
+    @patch("core.downloader.requests.get")
+    def test_bom_prefixed_html_is_rejected(self, mock_get):
+        """BOM 挡在 <!doctype 前面时也要认得出来。"""
+        mock_get.return_value = make_response(b"\xef\xbb\xbf<!DOCTYPE html><html>...")
 
         lines, _ = downloader._download_single_url("https://x/1.list")
 

@@ -302,6 +302,17 @@ class TestTaskLifecycle(LoggerTestBase):
         out = self.run_logger(lambda: Logger.task_no_output("Direct"))
         self.assertIn("all sources failed", out)
 
+    def test_task_no_content_in_terminal(self):
+        """源都成功但内容为空时，文案不能说是下载失败。"""
+        out = self.run_logger(lambda: Logger.task_no_output("Direct", all_ok=True))
+        self.assertIn("没有返回任何内容", out)
+        self.assertNotIn("下载失败", out)
+
+    def test_task_no_content_in_ci(self):
+        os.environ["CI"] = "true"
+        out = self.run_logger(lambda: Logger.task_no_output("Direct", all_ok=True))
+        self.assertIn("all sources ok but empty", out)
+
     def test_task_end_prints_blank_line_except_in_ci(self):
         terminal = self.run_logger(lambda: Logger.task_end())
         self.assertEqual(terminal.strip(), "", "终端模式用一个空行分隔相邻任务")

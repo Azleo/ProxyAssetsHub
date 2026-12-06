@@ -281,7 +281,7 @@ class Manager:
         Logger.download_summary(source_results)
 
         if not raw_data:
-            Logger.task_no_output(name)
+            Logger.task_no_output(name, all_ok=record["ok_src"] == record["n_src"])
             return None
         return raw_data
 
@@ -398,8 +398,10 @@ class Manager:
         # 丢弃数按"这批规则一条都没输出"记，否则日志里的丢弃数会漏掉它们。
         formatter = AVAILABLE_FORMATTERS.get(category, {}).get(fmt)
         if not formatter:
+            # 记成该格式的错误，交给 write_summary 统一上报；
+            # 不要在这里再打一条"写入失败"，那会误导成磁盘问题。
             row["dropped"] = len(data)
-            Logger.problem("error", Logger.msg("NO_FORMATTER", format=fmt), scope=name)
+            row["error"] = Logger.msg("NO_FORMATTER", format=fmt)
             return row
 
         # policy 和 header_lines 是 loader 展开好的，原样传，
@@ -436,11 +438,8 @@ class Manager:
         row["ok"] = all_ok
         row["error"] = first_error
 
-        # 写失败的原因要进问题清单：否则终端只看到状态不对，
-        # CI 里连状态都只有一行统计，谁也不知道为什么没写成。
-        if first_error:
-            Logger.problem("error", first_error, scope=name)
-
+        # 失败原因只记在 row 里，由 write_summary 统一上报一次；
+        # 这里再报一遍会让问题清单和 CI 注解都翻倍。
         return row
 
     def _write_one(self, item, cfg, category, fmt, name, row):
@@ -525,12 +524,16 @@ class Manager:
 
     def _warn_stale_artifacts(self, loaded_names):
         """
-        提示"配置已移除或禁用、产物还留在目录里"的文件。
+        提示"配置已移除或客户端格式已停用、产物还留在目录里"的文件。
 
-        判断依据是产物头部的 NAME：读不到 NAME 的文件不参与判断，
-        避免把无法识别的文件误报成残留。只提示，不删除、不计入问题清单、
-        不影响退出码。
+        两个判断维度：客户端目录对应的格式本次没有任何任务使用（格式停用），
+        或产物头部的 NAME 不在本次加载的配置名里（配置移除）。读不到 NAME
+        的文件只在格式停用时报出，避免把无法识别的文件误报。只提示，不删除、
+        不计入问题清单、不影响退出码。
         """
+        loaded_formats = {
+            fmt for r in self.records for fmt in (r.get("requested_formats") or [])
+        }
         stale = []
         for category in EXECUTION_ORDER:
             root_dir = os.path.join(self.project_root, category)
@@ -540,9 +543,16 @@ class Manager:
                     if filename == "README.md" or filename.startswith("."):
                         continue
                     path = os.path.join(dirpath, filename)
+                    rel = os.path.relpath(path, self.project_root)
+                    parts = rel.replace("\\", "/").split("/")
+                    # <阶段>/<客户端>/...：客户端目录名就是格式键（QuantumultX -> quantumultx）
+                    client_dir = parts[1] if len(parts) > 2 else ""
+                    if client_dir.lower() not in loaded_formats:
+                        stale.append(rel)  # 这个客户端格式本次没有任何任务在输出
+                        continue
                     name = _read_artifact_name(path)
                     if name is not None and name not in loaded_names:
-                        stale.append(os.path.relpath(path, self.project_root))
+                        stale.append(rel)  # 格式还在，但这个规则集已经没有配置了
 
         if stale:
             Logger.stale_artifacts(sorted(stale))

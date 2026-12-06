@@ -276,7 +276,16 @@ def _validate_value(rule_type: str, value: str) -> bool:
         return False
 
     if rule_type in ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-WILDCARD"):
-        candidate = value.replace("*", "").strip(".")
+        # * 只对 DOMAIN-WILDCARD 有意义：它本身就是通配符，必须出现；
+        # 其余域名类型出现 * 就是脏数据，客户端不认这种写法，直接判不合法。
+        if rule_type == "DOMAIN-WILDCARD":
+            if "*" not in value:
+                return False
+            candidate = value.replace("*", "").strip(".")
+        else:
+            if "*" in value:
+                return False
+            candidate = value.strip(".")
         if not candidate or not DOMAIN_RE.fullmatch(candidate):
             return False
         # 纯数字加点只可能是写错的 IP（999.999.999.999），不可能是域名

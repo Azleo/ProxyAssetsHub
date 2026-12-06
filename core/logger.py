@@ -61,12 +61,13 @@ TEXT = {
     "CONV_DROPPED": "（丢弃 {dropped}）",
     "WRITE_ITEM": "{format}: {files} 文件",
     "NO_OUTPUT": "全部下载失败，本任务没有产出",
+    "NO_CONTENT": "所有源都成功，但没有返回任何内容",
     "EMPTY_OUTPUT": "清洗后没有可用规则，未写入文件（保留上一版产物）",
     # --- 问题清单 ---
     "PROBLEM_HEAD": "发现 {n} 个问题：",
     "PROBLEM_ITEM": "  {i}. {scope} · {text}",
     "ALL_OK": "全部正常",
-    "STALE_ARTIFACTS_HEAD": "提示：发现 {n} 个未配置的旧产物（对应配置已移除，可手动删除）",
+    "STALE_ARTIFACTS_HEAD": "提示：发现 {n} 个未配置的旧产物（对应配置已移除或客户端格式已停用，可手动删除）",
     # --- 配置相关（loader 使用） ---
     "CONFIG_EMPTY": "配置为空",
     "CONFIG_NOT_DICT": "配置格式错误：根节点应该是字典",
@@ -511,12 +512,14 @@ class Logger:
             cls._emit("")
 
     @classmethod
-    def task_no_output(cls, scope: str):
-        """任务因为一个源都没成功而没有任何产出。"""
+    def task_no_output(cls, scope: str, all_ok: bool = False):
+        """任务没有任何产出：要么一个源都没成功，要么源成功但内容为空。"""
         if cls._ci:
-            cls._emit("[TASK]  all sources failed, no output")
+            text = "all sources ok but empty" if all_ok else "all sources failed, no output"
+            cls._emit(f"[TASK]  {text}")
         else:
-            cls._emit(f"  |- {_t('LABEL_RESULT')}  {_t('NO_OUTPUT')}")
+            text = _t("NO_CONTENT") if all_ok else _t("NO_OUTPUT")
+            cls._emit(f"  |- {_t('LABEL_RESULT')}  {text}")
 
     # ==================================================================
     # 问题与提示（供 loader 等模块使用）

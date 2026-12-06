@@ -53,7 +53,9 @@ def _decode(resp) -> str:
     """
     把响应体解成文本。
 
-    依次尝试：utf-8 -> 响应头声明的编码 -> gb18030。
+    依次尝试：utf-8-sig -> 响应头声明的编码 -> gb18030。
+    为什么 utf-8-sig 排第一：它兼容无 BOM 的 UTF-8，同时会把 BOM 剥掉，
+    否则 BOM 会粘在首行规则上，让第一行被当成"类型不支持"丢掉。
     为什么 utf-8 排第一：requests 对没有声明 charset 的 text/* 响应会
     给出 ISO-8859-1，而这个编码能解任何字节、永不抛错，放前面会让
     UTF-8 的内容静默变成乱码，后面的 gb18030 也就永远轮不到。
@@ -62,7 +64,7 @@ def _decode(resp) -> str:
     """
     body = resp.content
     latin_family = {"iso-8859-1", "latin-1", "latin1", "cp1252"}
-    candidates = ["utf-8"]
+    candidates = ["utf-8-sig"]
 
     declared = (resp.encoding or "").lower().replace("_", "-")
     if declared and declared not in latin_family:
@@ -97,7 +99,11 @@ def _looks_like_html(resp) -> bool:
         return True
 
     # 有些静态托管不给 Content-Type，退一步看正文开头
-    head = resp.content[:HTML_SNIFF_BYTES].lstrip().lower()
+    head = resp.content[:HTML_SNIFF_BYTES]
+    # BOM 会挡住开头的 <!doctype，先剥掉再嗅探
+    if head.startswith(b"\xef\xbb\xbf"):
+        head = head[3:]
+    head = head.lstrip().lower()
     return head.startswith((b"<!doctype", b"<html"))
 
 
