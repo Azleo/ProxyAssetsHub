@@ -56,11 +56,12 @@ jobs:
           fetch-depth: 0
 
       # 步骤2: 设置 Python 环境
-      # 这里固定用 Python 3.12（和当初验证过的一致），改之前先本地跑一遍测试
+      # 固定用 Python 3.14，与本地开发环境（.venv）保持一致，
+      # 避免本地测试通过、CI 却因版本差异出问题。改版本前先本地跑一遍测试。
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: '3.12' # 指定 Python 版本
+          python-version: '3.14' # 指定 Python 版本
           cache: 'pip' # 开启缓存，加速安装依赖步骤
 
       # 步骤3: 安装项目依赖

@@ -120,6 +120,14 @@ class TestSkipAndDrop(unittest.TestCase):
         self.assertEqual(stats["skip"], 5)
         self.assertEqual(stats["drop"], 0)
 
+    def test_section_header_is_skipped(self):
+        """配置文件节标题（如 [Rule]）不是规则，按跳过处理。"""
+        raw = ["[Rule]", "DOMAIN,a.com"]
+        result, stats = process_rules(make_cfg(), raw)
+        self.assertEqual(result, [("DOMAIN", "a.com")])
+        self.assertEqual(stats["skip"], 1)
+        self.assertEqual(stats["drop"], 0)
+
     def test_unsupported_type_is_dropped(self):
         raw = ["SRC-PORT,41641", "DOMAIN,a.com"]
         _, stats = process_rules(make_cfg(), raw)

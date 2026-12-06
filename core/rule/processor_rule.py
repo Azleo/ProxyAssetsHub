@@ -144,6 +144,13 @@ def _parse_line(line: str) -> tuple[list[Rule], str]:
     if not content:
         return [], SKIP
 
+    # 节标题（如 [Rule]、[Filter]）不是分流规则。
+    # 上游有时把整份客户端配置贴出来，标题行会随之下载进来。
+    # 这里按"跳过"处理而不是"认不出"：它不是格式错误，只是不该被当成规则行，
+    # 否则每次运行都会在"格式未识别"里留下一个恒定的 1，掩盖真正的问题。
+    if content.startswith("[") and content.endswith("]"):
+        return [], SKIP
+
     # 2. 分类路由层 (Routing Layer)
     # 解决：根据内容特征，将规则分发到对应的解析处理器。
     # 大小写统一放在各自的处理器里做：必须先知道类型，才知道这个值该不该转小写。
