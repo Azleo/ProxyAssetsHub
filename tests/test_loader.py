@@ -171,6 +171,49 @@ class TestDefaultsLoading(LoaderTestBase):
         self.assertEqual([c["name"] for c in configs], ["显式启用"])
 
 
+class TestFiltersNormalization(LoaderTestBase):
+    """filters 写 null 或元素类型不对时，要归一化并报明确的错误。"""
+
+    def test_filters_null_becomes_empty_dict(self):
+        self.write("a.yaml", VALID_CONFIG + "filters:\n")
+        configs, problems, _ = self.load()
+
+        self.assertEqual(
+            configs[0]["filters"],
+            {
+                "ignored_rules": [],
+                "extra_rules": [],
+                "exclude_keywords": [],
+                "include_keywords": [],
+            },
+        )
+        self.assertFalse(any(p["level"] == "error" for p in problems))
+
+    def test_sub_list_null_becomes_empty_list(self):
+        self.write("a.yaml", VALID_CONFIG + "filters:\n  ignored_rules:\n")
+        configs, problems, _ = self.load()
+
+        self.assertEqual(configs[0]["filters"]["ignored_rules"], [])
+        self.assertFalse(any(p["level"] == "error" for p in problems))
+
+    def test_non_string_item_reports_error(self):
+        self.write("a.yaml", VALID_CONFIG + "filters:\n  ignored_rules:\n    - 123\n")
+        _, problems, _ = self.load()
+
+        errors = [p for p in problems if p["code"] == "FILTER_ITEM_NOT_STR"]
+        self.assertEqual(len(errors), 1)
+        self.assertEqual(errors[0]["params"]["key"], "ignored_rules")
+
+    def test_good_items_are_stripped(self):
+        self.write(
+            "a.yaml",
+            VALID_CONFIG + "filters:\n  ignored_rules:\n    - '  DOMAIN,a.com  '\n",
+        )
+        configs, _, _ = self.load()
+
+        self.assertEqual(configs[0]["filters"]["ignored_rules"], ["DOMAIN,a.com"])
+
+
 class TestProjectRoot(LoaderTestBase):
     """配置目录靠显式传入的项目根定位，不依赖当前工作目录。"""
 

@@ -96,6 +96,7 @@ def build_readme(client_dir: str, artifacts: list, run_time: str, ok: int, total
         "",
         "本文件由程序自动生成，每次运行自动更新。",
         f"- 更新时间：{run_time}",
+        f"- 成功：{ok}/{total}",
         "",
         "最后变更时间：规则集最后一次发生 **实质变化** 的时间。",
         "",

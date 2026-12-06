@@ -77,6 +77,7 @@ TEXT = {
     "CUSTOM_HEADERS_NOT_DICT": "custom_headers 应该是字典",
     "FILTERS_NOT_DICT": "filters 应该是字典",
     "FILTER_ITEM_NOT_LIST": "filters 下的 {key} 应该是列表",
+    "FILTER_ITEM_NOT_STR": "filters 下的 {key} 里有一项不是字符串：{value}",
     "IDENT_NOT_STR": "{key} 应该是字符串",
     "YAML_ERR": "YAML 格式错误：{detail}",
     "LOAD_ERR": "读取失败：{detail}",

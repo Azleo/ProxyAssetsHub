@@ -139,6 +139,26 @@ def _preprocess_config(cfg: dict, problems: list) -> dict | None:
     if not _check_field_types(cfg, filename, problems):
         return None
 
+    # 0.5 filters 归一：整体写 null 或省略时补成空字典，四个子列表写 null 时补成空列表，
+    #     并逐项校验必须是字符串。这些字段会被 processor 直接遍历，留着 None 会在
+    #     任务期抛 'NoneType' 这类异常，日志指不到是哪个配置项写错了。
+    filters = cfg.get("filters") or {}
+    for key in ("ignored_rules", "extra_rules", "exclude_keywords", "include_keywords"):
+        items = filters.get(key) or []
+        valid = []
+        for item in items:
+            if not isinstance(item, str):
+                problems.append(
+                    _problem(
+                        "error", "FILTER_ITEM_NOT_STR", filename, key=key, value=item
+                    )
+                )
+                continue
+            if item.strip():
+                valid.append(item.strip())
+        filters[key] = valid
+    cfg["filters"] = filters
+
     # 1. 名称：没写就用文件名补上
     if not cfg.get("name"):
         problems.append(_problem("warn", "NAME_NOT_SET", filename))

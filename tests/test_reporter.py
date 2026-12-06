@@ -70,6 +70,9 @@ class TestSingleFile(unittest.TestCase):
     def test_run_time(self):
         self.assertIn("- 更新时间：2026-11-27 07:30:12", self.md)
 
+    def test_success_count(self):
+        self.assertIn("- 成功：12/12", self.md)
+
     def test_collection_section(self):
         self.assertIn("#### Advertising", self.md)
 

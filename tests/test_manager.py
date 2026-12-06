@@ -404,6 +404,21 @@ class TestLoadErrors(unittest.TestCase):
 
         self.assertEqual(self.mgr.load_errors, 0)
 
+    def test_repeated_run_does_not_accumulate_problems(self):
+        """run() 可以重复调用，问题清单不能一轮一轮累积。"""
+        self.write_config("bad.yaml", "name: [坏掉的 yaml\n")
+        fake = (["DOMAIN,a.com"], [])
+
+        with patch.object(
+            manager_module, "download_sources", return_value=fake
+        ), redirect_stdout(io.StringIO()):
+            self.mgr.run()
+            first = len(Logger._problems)
+            self.mgr.run()
+            second = len(Logger._problems)
+
+        self.assertEqual(first, second)
+
 class _BrokenFormatter:
     """模拟第二个格式转换时抛异常。"""
 

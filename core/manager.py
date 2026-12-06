@@ -78,6 +78,7 @@ class Manager:
         self.project_root = project_root or str(
             Path(__file__).resolve().parent.parent
         )
+        self._level = level
         Logger.init(level)
         # 每个任务跑完后的结果，最后交给 Logger 打印总表
         self.records = []
@@ -99,6 +100,9 @@ class Manager:
         返回本次所有任务的运行记录。入口程序靠它判断有没有失败，
         决定要不要返回非 0 退出码让 CI 标红。
         """
+        # 重置问题清单：run() 允许重复调用，不清空会让上一次的问题累积到这一次。
+        Logger.init(self._level)
+
         start_time = time.strftime("%H:%M:%S")
         started_at = time.time()
         # 这两个都清空：run() 理论上可以重复调用，累积起来会让统计和 README 出错
