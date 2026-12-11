@@ -5,7 +5,7 @@
 
 # add your custom gitignore here:
 !.gitignore
-!.gitsubmodules
+!.gitmodules
 
 #################### Windows.gitignore ####################
 
