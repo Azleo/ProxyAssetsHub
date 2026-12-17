@@ -1,13 +1,12 @@
 # NAME: Direct规则集
 # AUTHOR: Azleo
 # REPO: https://github.com/Azleo/ProxyAssetsHub
-# UPDATED: UTC+8 2026-12-11 21:33:24
-# HOST: 45
+# UPDATED: UTC+8 2026-12-18 04:46:01
+# HOST: 44
 # HOST-SUFFIX: 83
 # IP-CIDR: 9
 # IP6-CIDR: 4
-# TOTAL: 141
-HOST,7h15.rul353t.1s.m4d3.by.sukk4w.skk.moe,Direct
+# TOTAL: 140
 HOST,alt1-mtalk.google.com,Direct
 HOST,alt2-mtalk.google.com,Direct
 HOST,alt3-mtalk.google.com,Direct
