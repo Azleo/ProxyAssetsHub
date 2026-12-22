@@ -1,10 +1,10 @@
 # NAME: AdvertisingLite规则集
 # AUTHOR: Azleo
 # REPO: https://github.com/Azleo/ProxyAssetsHub
-# UPDATED: UTC+8 2026-12-22 07:15:01
-# HOST-SUFFIX: 64721
+# UPDATED: UTC+8 2026-12-23 05:40:10
+# HOST-SUFFIX: 64706
 # IP-CIDR: 125
-# TOTAL: 64846
+# TOTAL: 64831
 HOST-SUFFIX,0001-metrics1-drcn-dt-dbankcloud-cn.geac.dbankedge.cn,AdvertisingLite
 HOST-SUFFIX,0002-metrics1-drcn-dt-dbankcloud-cn.geac.dbankedge.cn,AdvertisingLite
 HOST-SUFFIX,000491b06a.com,AdvertisingLite
@@ -56,6 +56,7 @@ HOST-SUFFIX,050393f4ec.com,AdvertisingLite
 HOST-SUFFIX,05086715f4.com,AdvertisingLite
 HOST-SUFFIX,0517fd5e92.com,AdvertisingLite
 HOST-SUFFIX,051ss3usg.com,AdvertisingLite
+HOST-SUFFIX,0538ly.cn,AdvertisingLite
 HOST-SUFFIX,054ii.com,AdvertisingLite
 HOST-SUFFIX,0575bbs.com,AdvertisingLite
 HOST-SUFFIX,0597kk.com,AdvertisingLite
@@ -258,6 +259,7 @@ HOST-SUFFIX,1.zw3e.com,AdvertisingLite
 HOST-SUFFIX,100.admin5.com,AdvertisingLite
 HOST-SUFFIX,100.pncdn.cn,AdvertisingLite
 HOST-SUFFIX,10000xing.cn,AdvertisingLite
+HOST-SUFFIX,1000uc.com,AdvertisingLite
 HOST-SUFFIX,1017.cn,AdvertisingLite
 HOST-SUFFIX,101com.com,AdvertisingLite
 HOST-SUFFIX,101m3.com,AdvertisingLite
@@ -275,7 +277,6 @@ HOST-SUFFIX,11.96131.com.cn,AdvertisingLite
 HOST-SUFFIX,11.golang8.com,AdvertisingLite
 HOST-SUFFIX,11.yiqig.cn,AdvertisingLite
 HOST-SUFFIX,11.yiqig.com,AdvertisingLite
-HOST-SUFFIX,1133.cc,AdvertisingLite
 HOST-SUFFIX,1136838699.b-cdn.net,AdvertisingLite
 HOST-SUFFIX,114la.com,AdvertisingLite
 HOST-SUFFIX,1154036d79.com,AdvertisingLite
@@ -698,7 +699,6 @@ HOST-SUFFIX,269xbvm9tm329bnz4eec6t7.cfd,AdvertisingLite
 HOST-SUFFIX,26e8841da4.com,AdvertisingLite
 HOST-SUFFIX,26io4qnxz.com,AdvertisingLite
 HOST-SUFFIX,26q4nn691.de,AdvertisingLite
-HOST-SUFFIX,26usdm.oss-cn-beijing.aliyuncs.com,AdvertisingLite
 HOST-SUFFIX,26yj3wme9q.com,AdvertisingLite
 HOST-SUFFIX,26zsd.cn,AdvertisingLite
 HOST-SUFFIX,2759c90491.com,AdvertisingLite
@@ -3089,7 +3089,6 @@ HOST-SUFFIX,ad-opt.site,AdvertisingLite
 HOST-SUFFIX,ad-pay.de,AdvertisingLite
 HOST-SUFFIX,ad-plus.cn,AdvertisingLite
 HOST-SUFFIX,ad-pool.shiyuegame.com,AdvertisingLite
-HOST-SUFFIX,ad-r.soulapp.cn,AdvertisingLite
 HOST-SUFFIX,ad-recommend.com,AdvertisingLite
 HOST-SUFFIX,ad-rotator.com,AdvertisingLite
 HOST-SUFFIX,ad-scope.com.cn,AdvertisingLite
@@ -6566,7 +6565,6 @@ HOST-SUFFIX,app-measurement.com,AdvertisingLite
 HOST-SUFFIX,app-momentum.com,AdvertisingLite
 HOST-SUFFIX,app-monitor.ele.me,AdvertisingLite
 HOST-SUFFIX,app.189tutors.com,AdvertisingLite
-HOST-SUFFIX,app.3987.com,AdvertisingLite
 HOST-SUFFIX,app.aflink.com,AdvertisingLite
 HOST-SUFFIX,app.aplus.pptv.com,AdvertisingLite
 HOST-SUFFIX,app.koah.ai,AdvertisingLite
@@ -9975,6 +9973,7 @@ HOST-SUFFIX,bqyfasjrctlfb.site,AdvertisingLite
 HOST-SUFFIX,bqyxcqnjdnvrs.site,AdvertisingLite
 HOST-SUFFIX,br-p.vivoglobal.com,AdvertisingLite
 HOST-SUFFIX,br.fling.com,AdvertisingLite
+HOST-SUFFIX,br.tv.global.mi.com,AdvertisingLite
 HOST-SUFFIX,br2fyfg7lzg6i6.cfd,AdvertisingLite
 HOST-SUFFIX,br4fr61y3p.com,AdvertisingLite
 HOST-SUFFIX,braagniddp.com,AdvertisingLite
@@ -12123,7 +12122,6 @@ HOST-SUFFIX,chittakscreich.com,AdvertisingLite
 HOST-SUFFIX,chivageheelorder.cyou,AdvertisingLite
 HOST-SUFFIX,chivalrouscalmlymexican.com,AdvertisingLite
 HOST-SUFFIX,chiviestaxemic.cyou,AdvertisingLite
-HOST-SUFFIX,chixiatech.com,AdvertisingLite
 HOST-SUFFIX,chknuoweavvnm.website,AdvertisingLite
 HOST-SUFFIX,chkrxtlqqcwex.site,AdvertisingLite
 HOST-SUFFIX,chkxkacblyyes.site,AdvertisingLite
@@ -12898,7 +12896,6 @@ HOST-SUFFIX,cnzgraidqkkhw.site,AdvertisingLite
 HOST-SUFFIX,cnzz.cn,AdvertisingLite
 HOST-SUFFIX,cnzz.com,AdvertisingLite
 HOST-SUFFIX,cnzz.trafficmanager.net,AdvertisingLite
-HOST-SUFFIX,co-album-api.vivoglobal.com,AdvertisingLite
 HOST-SUFFIX,co-cota.vivoglobal.com,AdvertisingLite
 HOST-SUFFIX,co-domaincfg.vivoglobal.com,AdvertisingLite
 HOST-SUFFIX,co-onrt-stsdk.vivoglobal.com,AdvertisingLite
@@ -13050,9 +13047,6 @@ HOST-SUFFIX,colhanygoyohp.space,AdvertisingLite
 HOST-SUFFIX,colicsbefile.com,AdvertisingLite
 HOST-SUFFIX,colimalipid.rest,AdvertisingLite
 HOST-SUFFIX,collationuppermodel.com,AdvertisingLite
-HOST-SUFFIX,collect-ca.moomoobull.com.eo.dnse2.com,AdvertisingLite
-HOST-SUFFIX,collect-my.moomoobull.com.eo.dnse2.com,AdvertisingLite
-HOST-SUFFIX,collect-sg.moomoobull.com.eo.dnse2.com,AdvertisingLite
 HOST-SUFFIX,collect.alipay.com,AdvertisingLite
 HOST-SUFFIX,collect.babybus.com,AdvertisingLite
 HOST-SUFFIX,collect.camera360.com,AdvertisingLite
@@ -13275,7 +13269,6 @@ HOST-SUFFIX,connect-dra.map.dbankcloud.com,AdvertisingLite
 HOST-SUFFIX,connect-drcn.dbankcloud.cn,AdvertisingLite
 HOST-SUFFIX,connect-dre.dbankcloud.cn,AdvertisingLite
 HOST-SUFFIX,connect-dre.hispace.hicloud.com,AdvertisingLite
-HOST-SUFFIX,connect-dre.map.dbankcloud.com,AdvertisingLite
 HOST-SUFFIX,connect-drru.dbankcloud.cn,AdvertisingLite
 HOST-SUFFIX,connect-drru.hispace.dbankcloud.cn,AdvertisingLite
 HOST-SUFFIX,connect-drru.hispace.dbankcloud.ru,AdvertisingLite
@@ -15828,7 +15821,6 @@ HOST-SUFFIX,data.ajo-stage.srv.smart.com,AdvertisingLite
 HOST-SUFFIX,data.bilibili.com,AdvertisingLite
 HOST-SUFFIX,data.chsmarttv.com,AdvertisingLite
 HOST-SUFFIX,data.dev-notifications.future.smart.com,AdvertisingLite
-HOST-SUFFIX,data.game.xiaomi.com,AdvertisingLite
 HOST-SUFFIX,data.hailuo.ai,AdvertisingLite
 HOST-SUFFIX,data.hicloud.com,AdvertisingLite
 HOST-SUFFIX,data.info.smart.com,AdvertisingLite
@@ -16116,6 +16108,7 @@ HOST-SUFFIX,ddzyijhyaujus.site,AdvertisingLite
 HOST-SUFFIX,de-gdpr-err-up.vivoglobal.com,AdvertisingLite
 HOST-SUFFIX,de.as.pptv.com,AdvertisingLite
 HOST-SUFFIX,de.pandora.xiaomi.com,AdvertisingLite
+HOST-SUFFIX,de.tv.global.mi.com,AdvertisingLite
 HOST-SUFFIX,de.tynt.com,AdvertisingLite
 HOST-SUFFIX,de17a.com,AdvertisingLite
 HOST-SUFFIX,de2bdad928.com,AdvertisingLite
@@ -19033,6 +19026,7 @@ HOST-SUFFIX,ecleneue.com,AdvertisingLite
 HOST-SUFFIX,eclick.baidu.com,AdvertisingLite
 HOST-SUFFIX,eclick.vn,AdvertisingLite
 HOST-SUFFIX,eclicks.deliveroo.com,AdvertisingLite
+HOST-SUFFIX,eclicktech.com.cn,AdvertisingLite
 HOST-SUFFIX,eclkmpsa.com,AdvertisingLite
 HOST-SUFFIX,eclkspbn.com,AdvertisingLite
 HOST-SUFFIX,eclzoaiippely.site,AdvertisingLite
@@ -22739,6 +22733,7 @@ HOST-SUFFIX,fseoxnxjrtytt.site,AdvertisingLite
 HOST-SUFFIX,fsfptzxqdvvnze.com,AdvertisingLite
 HOST-SUFFIX,fsfxzllaw.com,AdvertisingLite
 HOST-SUFFIX,fsjftgqefefds.online,AdvertisingLite
+HOST-SUFFIX,fsjjrbz.cn,AdvertisingLite
 HOST-SUFFIX,fskamdkxhobeu.site,AdvertisingLite
 HOST-SUFFIX,fsknvrmtznthn.online,AdvertisingLite
 HOST-SUFFIX,fslibwmrpzbez.website,AdvertisingLite
@@ -24940,7 +24935,9 @@ HOST-SUFFIX,grs-dbankcloud-com-dre.region.dbankedge.cn,AdvertisingLite
 HOST-SUFFIX,grs-iot.platform.dbankcloud.cn,AdvertisingLite
 HOST-SUFFIX,grs-iot.platform.dbankcloud.com,AdvertisingLite
 HOST-SUFFIX,grs-iot.platform.dbankcloud.ru,AdvertisingLite
+HOST-SUFFIX,grs-pub.platform.dbankcloud.cn,AdvertisingLite
 HOST-SUFFIX,grs-pub.platform.dbankcloud.com,AdvertisingLite
+HOST-SUFFIX,grs-pub.platform.dbankcloud.ru,AdvertisingLite
 HOST-SUFFIX,grs.dbankcloud.asia,AdvertisingLite
 HOST-SUFFIX,grs.dbankcloud.cn,AdvertisingLite
 HOST-SUFFIX,grs.dbankcloud.com,AdvertisingLite
@@ -25074,6 +25071,7 @@ HOST-SUFFIX,gtjpbvbdqwnlp.site,AdvertisingLite
 HOST-SUFFIX,gtkgxcfx5f.com,AdvertisingLite
 HOST-SUFFIX,gtl-asia.com,AdvertisingLite
 HOST-SUFFIX,gtlmblpvpirgj.site,AdvertisingLite
+HOST-SUFFIX,gtm-server.combicomimpex-market.workers.dev,AdvertisingLite
 HOST-SUFFIX,gtm.oasisfeng.com,AdvertisingLite
 HOST-SUFFIX,gtmajs.click,AdvertisingLite
 HOST-SUFFIX,gtnjvdaffxjvj.site,AdvertisingLite
@@ -29864,7 +29862,6 @@ HOST-SUFFIX,jdlog.uu.cc,AdvertisingLite
 HOST-SUFFIX,jdlpdsliodoee.space,AdvertisingLite
 HOST-SUFFIX,jdmfprtnhmzcm.site,AdvertisingLite
 HOST-SUFFIX,jdnkqfbrovcol.site,AdvertisingLite
-HOST-SUFFIX,jdnlynb.cn,AdvertisingLite
 HOST-SUFFIX,jdnuymucqxokn.space,AdvertisingLite
 HOST-SUFFIX,jdohgdpkombkp.space,AdvertisingLite
 HOST-SUFFIX,jdombdrufuusa.site,AdvertisingLite
@@ -30092,11 +30089,11 @@ HOST-SUFFIX,jhuqoqpfxpnay.site,AdvertisingLite
 HOST-SUFFIX,jhzfwl.cn,AdvertisingLite
 HOST-SUFFIX,jia183d6v.com,AdvertisingLite
 HOST-SUFFIX,jiankongbao.com,AdvertisingLite
-HOST-SUFFIX,jianyihang.com,AdvertisingLite
 HOST-SUFFIX,jiaoben.eastday.com,AdvertisingLite
 HOST-SUFFIX,jiaoben.ganji.cn,AdvertisingLite
 HOST-SUFFIX,jiaoben.jucanw.com,AdvertisingLite
 HOST-SUFFIX,jiaopei.com,AdvertisingLite
+HOST-SUFFIX,jiayuwl.com,AdvertisingLite
 HOST-SUFFIX,jibcjrikkqjmc.online,AdvertisingLite
 HOST-SUFFIX,jibhowso.qpon,AdvertisingLite
 HOST-SUFFIX,jibmanbludger.com,AdvertisingLite
@@ -33413,6 +33410,7 @@ HOST-SUFFIX,libsunakite.cfd,AdvertisingLite
 HOST-SUFFIX,libtl.com,AdvertisingLite
 HOST-SUFFIX,licfmjuqoatiz.website,AdvertisingLite
 HOST-SUFFIX,lichaoliang.com,AdvertisingLite
+HOST-SUFFIX,lichunxiao.cn,AdvertisingLite
 HOST-SUFFIX,licuplhrpbvsc.online,AdvertisingLite
 HOST-SUFFIX,lidburger.com,AdvertisingLite
 HOST-SUFFIX,lidtcctobkneu.website,AdvertisingLite
@@ -33543,7 +33541,6 @@ HOST-SUFFIX,linenvirginityclient.com,AdvertisingLite
 HOST-SUFFIX,linermidgard.cfd,AdvertisingLite
 HOST-SUFFIX,lineyalary.cyou,AdvertisingLite
 HOST-SUFFIX,linffaqpipfuq.site,AdvertisingLite
-HOST-SUFFIX,lingd.cn,AdvertisingLite
 HOST-SUFFIX,lingjunedu.com,AdvertisingLite
 HOST-SUFFIX,lingywonners.cyou,AdvertisingLite
 HOST-SUFFIX,liniyanowhat.cyou,AdvertisingLite
@@ -36476,7 +36473,6 @@ HOST-SUFFIX,mm.jbzj.com,AdvertisingLite
 HOST-SUFFIX,mm.maxthon.cn,AdvertisingLite
 HOST-SUFFIX,mm.nwell.net,AdvertisingLite
 HOST-SUFFIX,mm.paizi.net,AdvertisingLite
-HOST-SUFFIX,mm.tv.global.mi.com,AdvertisingLite
 HOST-SUFFIX,mm2027.oss-cn-hangzhou.aliyuncs.com,AdvertisingLite
 HOST-SUFFIX,mmadsgadget.com,AdvertisingLite
 HOST-SUFFIX,mmafetecrlkot.space,AdvertisingLite
@@ -48952,7 +48948,6 @@ HOST-SUFFIX,sdd.hi1718.com,AdvertisingLite
 HOST-SUFFIX,sddan.com,AdvertisingLite
 HOST-SUFFIX,sdefddqzjtfz.com,AdvertisingLite
 HOST-SUFFIX,sdejtoebjrgby.space,AdvertisingLite
-HOST-SUFFIX,sdfp.snssdk.com,AdvertisingLite
 HOST-SUFFIX,sdfpeexfuflgb.site,AdvertisingLite
 HOST-SUFFIX,sdfsdvc.com,AdvertisingLite
 HOST-SUFFIX,sdg.desihamster.pro,AdvertisingLite
@@ -49025,6 +49020,7 @@ HOST-SUFFIX,sdxkukveddwbi.site,AdvertisingLite
 HOST-SUFFIX,sdyhzmahyvxzm.online,AdvertisingLite
 HOST-SUFFIX,sdzeumuicypzz.space,AdvertisingLite
 HOST-SUFFIX,sdzhongke.cn,AdvertisingLite
+HOST-SUFFIX,se.tv.global.mi.com,AdvertisingLite
 HOST-SUFFIX,sea-log-rcv.vansound.com,AdvertisingLite
 HOST-SUFFIX,sea.napi.ucweb.com,AdvertisingLite
 HOST-SUFFIX,sea.net.edu.cn,AdvertisingLite
@@ -49292,7 +49288,6 @@ HOST-SUFFIX,sentry.grtcloud.net,AdvertisingLite
 HOST-SUFFIX,sentry.gryphline.com,AdvertisingLite
 HOST-SUFFIX,sentry.heytea-co.com.e.aliyunwaf5.com,AdvertisingLite
 HOST-SUFFIX,sentry.ituchong.com,AdvertisingLite
-HOST-SUFFIX,sentry.joybest.com.cn,AdvertisingLite
 HOST-SUFFIX,sentry.jtexpress.com.cn,AdvertisingLite
 HOST-SUFFIX,sentry.kuaishou.com,AdvertisingLite
 HOST-SUFFIX,sentry.meitu-int.com,AdvertisingLite
@@ -51326,7 +51321,6 @@ HOST-SUFFIX,ssqcqaavrncxt.online,AdvertisingLite
 HOST-SUFFIX,ssqzebsvcrlyv.site,AdvertisingLite
 HOST-SUFFIX,ssspatngdkfrg.space,AdvertisingLite
 HOST-SUFFIX,sssvd.china.com,AdvertisingLite
-HOST-SUFFIX,sssxwsry.com,AdvertisingLite
 HOST-SUFFIX,sstats.thermofisher.com.cn,AdvertisingLite
 HOST-SUFFIX,sstats.thermoscientific.cn,AdvertisingLite
 HOST-SUFFIX,ssteeraa.net,AdvertisingLite
@@ -55100,7 +55094,6 @@ HOST-SUFFIX,tucktoowarwolf.cyou,AdvertisingLite
 HOST-SUFFIX,tucunarunless.com,AdvertisingLite
 HOST-SUFFIX,tudhcopneuxnm.online,AdvertisingLite
 HOST-SUFFIX,tudjlgftmgqqj.site,AdvertisingLite
-HOST-SUFFIX,tudou.com,AdvertisingLite
 HOST-SUFFIX,tuesdayfetidlit.com,AdvertisingLite
 HOST-SUFFIX,tuesdayhappen.com,AdvertisingLite
 HOST-SUFFIX,tueyyhkbpwggv.space,AdvertisingLite
@@ -55516,7 +55509,6 @@ HOST-SUFFIX,tztbijfdycgdd.space,AdvertisingLite
 HOST-SUFFIX,tzttazld.com,AdvertisingLite
 HOST-SUFFIX,tzvpn.site,AdvertisingLite
 HOST-SUFFIX,u-x.jd.com,AdvertisingLite
-HOST-SUFFIX,u.360.cn,AdvertisingLite
 HOST-SUFFIX,u.api.look.360.cn,AdvertisingLite
 HOST-SUFFIX,u.dxsvr.com,AdvertisingLite
 HOST-SUFFIX,u.qxen.com,AdvertisingLite
@@ -55627,7 +55619,6 @@ HOST-SUFFIX,uaypmqmzoalol.space,AdvertisingLite
 HOST-SUFFIX,uazhaixvzaggm.space,AdvertisingLite
 HOST-SUFFIX,ub1.job592.com,AdvertisingLite
 HOST-SUFFIX,ub6weu52p.com,AdvertisingLite
-HOST-SUFFIX,uba.huaweicloud.com,AdvertisingLite
 HOST-SUFFIX,ubacollect-drcn.cloud.dbankcloud.cn,AdvertisingLite
 HOST-SUFFIX,ubbsaxcfvmhmj.online,AdvertisingLite
 HOST-SUFFIX,ubcvtnxiaah.com,AdvertisingLite
@@ -56100,7 +56091,6 @@ HOST-SUFFIX,um2oigsy.xyz,AdvertisingLite
 HOST-SUFFIX,umagccwbbjlne.space,AdvertisingLite
 HOST-SUFFIX,umahvvivrpbfx.online,AdvertisingLite
 HOST-SUFFIX,umami.huexef.cn,AdvertisingLite
-HOST-SUFFIX,umami.ihuyi.com,AdvertisingLite
 HOST-SUFFIX,umami.ikxin.com.a1.initdd.com,AdvertisingLite
 HOST-SUFFIX,umami.kevinliu.cn,AdvertisingLite
 HOST-SUFFIX,umami.kiz.ac.cn,AdvertisingLite
@@ -56228,7 +56218,6 @@ HOST-SUFFIX,unbungpalter.click,AdvertisingLite
 HOST-SUFFIX,unbushvarefrizzy.cfd,AdvertisingLite
 HOST-SUFFIX,unbuskmorfrey.cfd,AdvertisingLite
 HOST-SUFFIX,unbuxomeyrant.qpon,AdvertisingLite
-HOST-SUFFIX,unby6r.oss-cn-beijing.aliyuncs.com,AdvertisingLite
 HOST-SUFFIX,uncadyaewiajd.online,AdvertisingLite
 HOST-SUFFIX,uncamishipspries.cyou,AdvertisingLite
 HOST-SUFFIX,uncanedraisons.com,AdvertisingLite
@@ -57970,7 +57959,6 @@ HOST-SUFFIX,video-serve.com,AdvertisingLite
 HOST-SUFFIX,video-stats.video.google.com,AdvertisingLite
 HOST-SUFFIX,video-streaming.ezoic.com,AdvertisingLite
 HOST-SUFFIX,video.dispatch.tc.qq.com,AdvertisingLite
-HOST-SUFFIX,video.kts.g.mi.com,AdvertisingLite
 HOST-SUFFIX,video.market.xiaomi.com,AdvertisingLite
 HOST-SUFFIX,video.upqzfile.com,AdvertisingLite
 HOST-SUFFIX,video231.oss-cn-beijing.aliyuncs.com,AdvertisingLite
@@ -59137,7 +59125,6 @@ HOST-SUFFIX,watchfulsorrow.com,AdvertisingLite
 HOST-SUFFIX,watchfultidybullet.com,AdvertisingLite
 HOST-SUFFIX,watchingthat.com,AdvertisingLite
 HOST-SUFFIX,watchingthat.net,AdvertisingLite
-HOST-SUFFIX,watchmovies.just4umedia.com,AdvertisingLite
 HOST-SUFFIX,waterensignbelieving.com,AdvertisingLite
 HOST-SUFFIX,waterfall33.com,AdvertisingLite
 HOST-SUFFIX,waterfall90.top,AdvertisingLite
@@ -61347,7 +61334,6 @@ HOST-SUFFIX,xiailvhqrdoml.website,AdvertisingLite
 HOST-SUFFIX,xianliao.voto,AdvertisingLite
 HOST-SUFFIX,xianshangzixun.com,AdvertisingLite
 HOST-SUFFIX,xianshangzixun.net,AdvertisingLite
-HOST-SUFFIX,xiaobaixitong.com,AdvertisingLite
 HOST-SUFFIX,xiaojifly.cn,AdvertisingLite
 HOST-SUFFIX,xiaomifood.cn,AdvertisingLite
 HOST-SUFFIX,xiaopinwo.com,AdvertisingLite
@@ -63200,7 +63186,6 @@ HOST-SUFFIX,ytymgickisewv.site,AdvertisingLite
 HOST-SUFFIX,ytzihf.com,AdvertisingLite
 HOST-SUFFIX,ytzxvxuwjepif.online,AdvertisingLite
 HOST-SUFFIX,yu0123456.com,AdvertisingLite
-HOST-SUFFIX,yu8y1w.oss-cn-beijing.aliyuncs.com,AdvertisingLite
 HOST-SUFFIX,yuastejdigmex.site,AdvertisingLite
 HOST-SUFFIX,yubisvbio.com,AdvertisingLite
 HOST-SUFFIX,yubziosgvkweu.online,AdvertisingLite
