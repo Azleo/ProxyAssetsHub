@@ -3,7 +3,7 @@
 ---
 
 本文件由程序自动生成，每次运行自动更新。
-- 更新时间：2026-12-29 15:20:07
+- 更新时间：2026-12-30 06:24:10
 - 成功：7/7
 
 最后变更时间：规则集最后一次发生 **实质变化** 的时间。
@@ -44,13 +44,13 @@
 
 #### Advertising
 
-条数：316,374 ｜ 最后变更时间：2026-12-29 14:45:55
+条数：316,419 ｜ 最后变更时间：2026-12-30 06:24:08
 
 订阅地址：https://raw.githubusercontent.com/Azleo/ProxyAssetsHub/main/rule/QuantumultX/Block/Advertising.list
 
 #### AdvertisingLite
 
-条数：67,083 ｜ 最后变更时间：2026-12-29 14:45:57
+条数：67,125 ｜ 最后变更时间：2026-12-30 06:24:09
 
 订阅地址：https://raw.githubusercontent.com/Azleo/ProxyAssetsHub/main/rule/QuantumultX/Block/AdvertisingLite.list
 
