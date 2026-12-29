@@ -1,11 +1,26 @@
 # NAME: Copilot规则集
 # AUTHOR: Azleo
 # REPO: https://github.com/Azleo/ProxyAssetsHub
-# UPDATED: UTC+8 2026-11-27 00:53:49
-# HOST: 3
-# HOST-SUFFIX: 1
-# TOTAL: 4
-HOST,copilot.microsoft.com,Copilot
-HOST,sydney.bing.com,Copilot
-HOST,www.bing.com,Copilot
+# UPDATED: UTC+8 2026-12-29 14:45:50
+# HOST: 7
+# HOST-SUFFIX: 11
+# TOTAL: 18
+# 主要覆盖：Microsoft Copilot、GitHub Copilot
+HOST,origin-tracker.githubusercontent.com,Copilot
+HOST,production-copilot-host-austriaeast.webpubsub.azure.com,Copilot
+HOST,production-copilot-host-centralus-02.webpubsub.azure.com,Copilot
+HOST,production-copilot-host-centralus.webpubsub.azure.com,Copilot
+HOST,production-copilot-host-eastasia.webpubsub.azure.com,Copilot
+HOST,production-copilot-host-westus3.webpubsub.azure.com,Copilot
+HOST,production-copilot-host.webpubsub.azure.com,Copilot
+HOST-SUFFIX,copilot-proxy.githubusercontent.com,Copilot
+HOST-SUFFIX,copilot-stg.com,Copilot
+HOST-SUFFIX,copilot-telemetry-service.githubusercontent.com,Copilot
+HOST-SUFFIX,copilot-telemetry.githubusercontent.com,Copilot
+HOST-SUFFIX,copilot-workspace.githubnext.com,Copilot
+HOST-SUFFIX,copilot.cloud.microsoft,Copilot
+HOST-SUFFIX,copilot.com,Copilot
+HOST-SUFFIX,copilot.microsoft.com,Copilot
+HOST-SUFFIX,copilotprodattachments.blob.core.windows.net,Copilot
 HOST-SUFFIX,githubcopilot.com,Copilot
+HOST-SUFFIX,production-copilot-host-westus.webpubsub.azure.com,Copilot

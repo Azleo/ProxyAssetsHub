@@ -1,35 +1,31 @@
 # NAME: GoogleAI规则集
 # AUTHOR: Azleo
 # REPO: https://github.com/Azleo/ProxyAssetsHub
-# UPDATED: UTC+8 2026-11-27 00:53:50
-# HOST: 10
-# HOST-SUFFIX: 51
-# HOST-KEYWORD: 5
-# TOTAL: 66
-# 包括子规则：AI Studio、Gemini
-HOST,robinfrontend-pa.googleapis.com,GoogleAI
-HOST,ai.google.dev,GoogleAI
-HOST,aistudio.google.com,GoogleAI
-HOST,alkalicore-pa.clients6.google.com,GoogleAI
-HOST,alkalimakersuite-pa.clients6.google.com,GoogleAI
-HOST,antigravity-unleash.goog,GoogleAI
-HOST,antigravity.google,GoogleAI
-HOST,bard.google.com,GoogleAI
-HOST,gemini.google.com,GoogleAI
-HOST,makersuite.google.com,GoogleAI
+# UPDATED: UTC+8 2026-12-29 14:45:50
+# HOST-SUFFIX: 63
+# TOTAL: 63
+# 主要覆盖：Gemini、AI Studio、NotebookLM、Antigravity 等
+HOST-SUFFIX,ai.dev,GoogleAI
 HOST-SUFFIX,ai.google.dev,GoogleAI
 HOST-SUFFIX,ai.studio,GoogleAI
+HOST-SUFFIX,aicode.clients.google.com,GoogleAI
+HOST-SUFFIX,aicode.clients6.google.com,GoogleAI
 HOST-SUFFIX,aicode.googleapis.com,GoogleAI
 HOST-SUFFIX,aida.googleapis.com,GoogleAI
 HOST-SUFFIX,aisandbox-pa.googleapis.com,GoogleAI
 HOST-SUFFIX,aistudio.google.com,GoogleAI
+HOST-SUFFIX,alkalicore-pa.clients.google.com,GoogleAI
 HOST-SUFFIX,alkalicore-pa.clients6.google.com,GoogleAI
+HOST-SUFFIX,alkalimakersuite-pa.clients.google.com,GoogleAI
 HOST-SUFFIX,alkalimakersuite-pa.clients6.google.com,GoogleAI
+HOST-SUFFIX,alkalimakersuiteapplets.pa.clients.google.com,GoogleAI
+HOST-SUFFIX,alkalimakersuiteapplets.pa.clients6.google.com,GoogleAI
 HOST-SUFFIX,antigravity-pa.googleapis.com,GoogleAI
 HOST-SUFFIX,antigravity-unleash.goog,GoogleAI
 HOST-SUFFIX,antigravity.google,GoogleAI
+HOST-SUFFIX,antigravity.google.com,GoogleAI
 HOST-SUFFIX,antigravity.googleapis.com,GoogleAI
-HOST-SUFFIX,apis.google.com,GoogleAI
+HOST-SUFFIX,antigravity.static.usercontent.goog,GoogleAI
 HOST-SUFFIX,appsgenaiserver-pa.clients.google.com,GoogleAI
 HOST-SUFFIX,appsgenaiserver-pa.clients6.google.com,GoogleAI
 HOST-SUFFIX,appsgenaiserver-pa.googleapis.com,GoogleAI
@@ -41,6 +37,7 @@ HOST-SUFFIX,deepmind.com,GoogleAI
 HOST-SUFFIX,deepmind.google,GoogleAI
 HOST-SUFFIX,flow.google,GoogleAI
 HOST-SUFFIX,flow.google.com,GoogleAI
+HOST-SUFFIX,g.ai,GoogleAI
 HOST-SUFFIX,geller-pa.googleapis.com,GoogleAI
 HOST-SUFFIX,gemini.google,GoogleAI
 HOST-SUFFIX,gemini.google.com,GoogleAI
@@ -66,10 +63,8 @@ HOST-SUFFIX,opal.google,GoogleAI
 HOST-SUFFIX,opal.google.com,GoogleAI
 HOST-SUFFIX,proactivebackend-pa.googleapis.com,GoogleAI
 HOST-SUFFIX,robinfrontend-pa.googleapis.com,GoogleAI
+HOST-SUFFIX,stitch.google.com,GoogleAI
+HOST-SUFFIX,stitch.googleapis.com,GoogleAI
 HOST-SUFFIX,stitch.withgoogle.com,GoogleAI
+HOST-SUFFIX,webchannel-alkalimakersuite-pa.clients.google.com,GoogleAI
 HOST-SUFFIX,webchannel-alkalimakersuite-pa.clients6.google.com,GoogleAI
-HOST-KEYWORD,colab,GoogleAI
-HOST-KEYWORD,developerprofiles,GoogleAI
-HOST-KEYWORD,generativelanguage,GoogleAI
-HOST-KEYWORD,labs.google,GoogleAI
-HOST-KEYWORD,notebooklm.google,GoogleAI

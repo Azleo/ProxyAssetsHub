@@ -1,10 +1,10 @@
 # NAME: AdvertisingLite规则集
 # AUTHOR: Azleo
 # REPO: https://github.com/Azleo/ProxyAssetsHub
-# UPDATED: UTC+8 2026-12-29 08:47:45
-# HOST-SUFFIX: 66962
+# UPDATED: UTC+8 2026-12-29 14:45:57
+# HOST-SUFFIX: 66958
 # IP-CIDR: 125
-# TOTAL: 67087
+# TOTAL: 67083
 HOST-SUFFIX,0001-metrics1-drcn-dt-dbankcloud-cn.geac.dbankedge.cn,AdvertisingLite
 HOST-SUFFIX,0002-metrics1-drcn-dt-dbankcloud-cn.geac.dbankedge.cn,AdvertisingLite
 HOST-SUFFIX,000491b06a.com,AdvertisingLite
@@ -17088,7 +17088,6 @@ HOST-SUFFIX,dhgdp.cn,AdvertisingLite
 HOST-SUFFIX,dhgnzynmufgpc.site,AdvertisingLite
 HOST-SUFFIX,dhgyq2twp.com,AdvertisingLite
 HOST-SUFFIX,dhilrstoaw.cc,AdvertisingLite
-HOST-SUFFIX,dhl-pl.xyz,AdvertisingLite
 HOST-SUFFIX,dhl.135320.com,AdvertisingLite
 HOST-SUFFIX,dhlecers.cc,AdvertisingLite
 HOST-SUFFIX,dhlepicers.cc,AdvertisingLite
@@ -29787,7 +29786,6 @@ HOST-SUFFIX,interface.bilibili.com,AdvertisingLite
 HOST-SUFFIX,interfaceearnestness.com,AdvertisingLite
 HOST-SUFFIX,intergi.com,AdvertisingLite
 HOST-SUFFIX,intergient.com,AdvertisingLite
-HOST-SUFFIX,interiaplzerostore.edgeone.dev,AdvertisingLite
 HOST-SUFFIX,interlinecustomroofingllc.com,AdvertisingLite
 HOST-SUFFIX,intermediaryquay.com,AdvertisingLite
 HOST-SUFFIX,intermediategillsevent.com,AdvertisingLite
@@ -53833,7 +53831,6 @@ HOST-SUFFIX,sukccufhrdbfu.online,AdvertisingLite
 HOST-SUFFIX,sukmdrkbkegsx.space,AdvertisingLite
 HOST-SUFFIX,sukunukyazhrn.website,AdvertisingLite
 HOST-SUFFIX,sulafatmortals.com,AdvertisingLite
-HOST-SUFFIX,suldan-dpgdx8ln8j5x.edgeone.dev,AdvertisingLite
 HOST-SUFFIX,sulfaboartzymome.cyou,AdvertisingLite
 HOST-SUFFIX,sulfatesoluble.com,AdvertisingLite
 HOST-SUFFIX,sulfionbagdi.com,AdvertisingLite
@@ -54266,7 +54263,6 @@ HOST-SUFFIX,symbolultrasound.com,AdvertisingLite
 HOST-SUFFIX,symlxpywzghrn.space,AdvertisingLite
 HOST-SUFFIX,symmdpxeplqou.space,AdvertisingLite
 HOST-SUFFIX,symmorybewept.com,AdvertisingLite
-HOST-SUFFIX,sympathetic-harlequin-vakttgsh.edgeone.dev,AdvertisingLite
 HOST-SUFFIX,sympatheticeffect.pro,AdvertisingLite
 HOST-SUFFIX,symptom39.com,AdvertisingLite
 HOST-SUFFIX,synacast.com,AdvertisingLite
