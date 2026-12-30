@@ -1,9 +1,9 @@
 # NAME: GoogleAI规则集
 # AUTHOR: Azleo
 # REPO: https://github.com/Azleo/ProxyAssetsHub
-# UPDATED: UTC+8 2026-12-29 14:45:50
-# HOST-SUFFIX: 63
-# TOTAL: 63
+# UPDATED: UTC+8 2026-12-31 07:53:25
+# HOST-SUFFIX: 64
+# TOTAL: 64
 # 主要覆盖：Gemini、AI Studio、NotebookLM、Antigravity 等
 HOST-SUFFIX,ai.dev,GoogleAI
 HOST-SUFFIX,ai.google.dev,GoogleAI
@@ -47,6 +47,7 @@ HOST-SUFFIX,geminiweb-pa.clients6.google.com,GoogleAI
 HOST-SUFFIX,gemma.ai,GoogleAI
 HOST-SUFFIX,generativeai.google,GoogleAI
 HOST-SUFFIX,generativelanguage.googleapis.com,GoogleAI
+HOST-SUFFIX,google.ai,GoogleAI
 HOST-SUFFIX,jules.google,GoogleAI
 HOST-SUFFIX,jules.google.com,GoogleAI
 HOST-SUFFIX,labs.google,GoogleAI
