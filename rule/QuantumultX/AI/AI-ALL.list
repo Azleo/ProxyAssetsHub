@@ -1,10 +1,10 @@
 # NAME: AI-ALL规则集
 # AUTHOR: Azleo
 # REPO: https://github.com/Azleo/ProxyAssetsHub
-# UPDATED: UTC+8 2026-12-29 15:20:00
+# UPDATED: UTC+8 2027-01-01 06:11:24
 # HOST: 7
-# HOST-SUFFIX: 103
-# TOTAL: 110
+# HOST-SUFFIX: 104
+# TOTAL: 111
 # 主要覆盖：GoogleAI、OpenAI、Copilot
 HOST,origin-tracker.githubusercontent.com,AI-ALL
 HOST,production-copilot-host-austriaeast.webpubsub.azure.com,AI-ALL
@@ -71,6 +71,7 @@ HOST-SUFFIX,gemma.ai,AI-ALL
 HOST-SUFFIX,generativeai.google,AI-ALL
 HOST-SUFFIX,generativelanguage.googleapis.com,AI-ALL
 HOST-SUFFIX,githubcopilot.com,AI-ALL
+HOST-SUFFIX,google.ai,AI-ALL
 HOST-SUFFIX,host.livekit.cloud,AI-ALL
 HOST-SUFFIX,jules.google,AI-ALL
 HOST-SUFFIX,jules.google.com,AI-ALL
